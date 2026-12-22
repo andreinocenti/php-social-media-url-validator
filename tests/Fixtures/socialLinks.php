@@ -89,6 +89,18 @@ return [
     ['https://twitter.com/i/web/status/123', 'X', 'post', 'direct'],
     ['https://x.com/example', 'X', 'profile', 'direct'],
 
+    // Redirects and share dialogs identify Facebook but do not describe a resource.
+    ['https://l.facebook.com/l.php?u=https%3A%2F%2Fexample.org', 'Facebook', null, null],
+    ['https://lm.facebook.com/l.php?u=https%3A%2F%2Fexample.org', 'Facebook', null, null],
+    ['https://www.facebook.com/l.php?u=https://example.org', 'Facebook', null, null],
+    ['https://www.facebook.com/l.php', 'Facebook', null, null],
+    ['https://facebook.com/sharer/sharer.php?u=https://example.org', 'Facebook', null, null],
+    ['https://facebook.com/sharer.php?u=https://example.org', 'Facebook', null, null],
+    ['https://m.facebook.com/SHARER/sharer.php/?u=https://facebook.com/share/p/ABC#top', 'Facebook', null, null],
+    ['https://facebook.com/sharer.example', 'Facebook', 'profile', 'direct'],
+    ['https://facebook.com/sharer/about', 'Facebook', 'profile', 'direct'],
+    ['https://facebook.com/l.phpnews', 'Facebook', 'profile', 'direct'],
+
     // Provider only: avoid the legacy profile fallback on malformed paths.
     ['https://lnkd.in/p/AbC/extra', 'LinkedIn', null, null],
     ['https://linkedin.com/feed/update/urn:li:share:abc', 'LinkedIn', null, null],

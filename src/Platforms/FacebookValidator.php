@@ -11,7 +11,8 @@ use AndreInocenti\SocialMediaUrlValidator\Internal\SocialUrl;
 
 class FacebookValidator extends PlatformClassifier
 {
-    private const RESERVED = 'posts|videos|watch|reel|groups|share|photo\.php|story\.php|events|help|gaming|'
+    private const RESERVED = 'posts|videos|watch|reel|groups|share|l\.php|(?:sharer/)?sharer\.php|'
+        . 'photo\.php|story\.php|events|help|gaming|'
         . 'marketplace|messages|notifications|settings|home|plugins|privacy|policies|legal|people|pages|places|permalink|profile\.php';
     private const PAGE = '(?!(?:' . self::RESERVED . ')(?:/|$))[^/]+';
     private const PAGE_POST = '~^/' . self::PAGE . '/posts/[A-Za-z0-9_-]+$~i';
