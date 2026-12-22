@@ -23,9 +23,7 @@ class FacebookValidator extends PlatformClassifier
     {
         $path = $url->path;
         if ($url->host === 'fb.watch') {
-            return preg_match('~^/[A-Za-z0-9_-]+$~', $path)
-                ? new Classification(Platform::FACEBOOK, Category::VIDEO, LinkType::SHORT)
-                : new Classification(Platform::FACEBOOK, null, null);
+            return $this->classifyResource($url);
         }
 
         if ($url->host === 'fb.com') {
@@ -60,25 +58,54 @@ class FacebookValidator extends PlatformClassifier
                 : new Classification(Platform::FACEBOOK, null, null);
         }
 
-        if (preg_match(self::PAGE_POST, $path)
-            || preg_match('~^/groups/\d+/(?:posts|permalink)/[A-Za-z0-9_-]+$~i', $path)
-            || (strcasecmp($path, '/story.php') === 0
-                && preg_match('~^\d+$~', $url->parameter('story_fbid') ?? '')
-                && preg_match('~^\d+/?$~', $url->parameter('id') ?? ''))) {
+        if (strcasecmp($path, '/story.php') === 0
+            && preg_match('~^\d+$~', $url->parameter('story_fbid') ?? '')
+            && preg_match('~^\d+/?$~', $url->parameter('id') ?? '')) {
             return new Classification(Platform::FACEBOOK, Category::POST);
         }
 
-        if (preg_match('~^/(?:' . self::PAGE . '/videos/\d+|reel/[A-Za-z0-9]+)$~i', $path)
-            || (strcasecmp($path, '/watch') === 0 && preg_match('~^[A-Za-z0-9]+$~', $url->parameter('v') ?? ''))) {
+        if (strcasecmp($path, '/watch') === 0 && preg_match('~^[A-Za-z0-9]+$~', $url->parameter('v') ?? '')) {
             return new Classification(Platform::FACEBOOK, Category::VIDEO);
         }
 
-        if ($this->isProfile($path)) {
-            return new Classification(Platform::FACEBOOK, Category::PROFILE);
+        return $this->classifyResource($url);
+    }
+
+    private function classifyResource(SocialUrl $url): Classification
+    {
+        $category = $this->resourceCategory($url->host, $url->path);
+
+        // Retry only legacy resource paths with a trailing &key=value suffix.
+        // Keep ampersands in earlier segments, e.g. /Page&Co/posts/123&ref=share.
+        if ($category === null && str_contains($url->path, '&')
+            && preg_match('~^(.*/[^/&]*)(?:&[A-Za-z0-9_.-]+=[^&/\\\\]+)+$~', $url->path, $parts)) {
+            $path = str_ends_with($parts[1], '/') ? substr($parts[1], 0, -1) : $parts[1];
+            $category = $this->resourceCategory($url->host, $path);
         }
 
-        // Historically any Facebook host is recognized, even for unsupported resources.
-        return new Classification(Platform::FACEBOOK, null, null);
+        if ($category === null) {
+            return new Classification(Platform::FACEBOOK, null, null);
+        }
+
+        $type = $url->host === 'fb.watch' ? LinkType::SHORT : LinkType::DIRECT;
+        return new Classification(Platform::FACEBOOK, $category, $type);
+    }
+
+    private function resourceCategory(string $host, string $path): ?Category
+    {
+        if ($host === 'fb.watch') {
+            return preg_match('~^/[A-Za-z0-9_-]+$~', $path) ? Category::VIDEO : null;
+        }
+
+        if (preg_match(self::PAGE_POST, $path)
+            || preg_match('~^/groups/\d+/(?:posts|permalink)/[A-Za-z0-9_-]+$~i', $path)) {
+            return Category::POST;
+        }
+        if (preg_match('~^/(?:' . self::PAGE . '/videos/\d+|reel/[A-Za-z0-9]+)$~i', $path)) {
+            return Category::VIDEO;
+        }
+
+        return $this->isProfile($path) ? Category::PROFILE : null;
     }
 
     private function isProfile(string $path): bool
