@@ -46,7 +46,9 @@ Each method returns `null` when its answer is unknown. A platform can be recogni
 | --- | --- | --- | --- |
 | `linkedin.com/feed/update/urn:li:ugcPost:123` | LinkedIn | `post` | `direct` |
 | `lnkd.in/p/dExample` | LinkedIn | `post` | `share` |
-| `lnkd.in/dExample` | LinkedIn | `null` | `short` |
+| `lnkd.in/dExample` | LinkedIn | `profile` | `short` |
+| `lnkd.in/d-X_b` | LinkedIn | `null` | `short` |
+| `linkedin.com/in/example` | LinkedIn | `profile` | `direct` |
 | `instagram.com/example/p/AbC123/` | Instagram | `post` | `direct` |
 | `instagram.com/share/reel/AbC123/` | Instagram | `reel` | `share` |
 | `instagram.com/share/AbC123/` | Instagram | `null` | `share` |
@@ -61,9 +63,34 @@ Each method returns `null` when its answer is unknown. A platform can be recogni
 | `youtu.be/Abc123Xyz12` | Youtube | `video` | `direct` |
 | `x.com/example/status/123` | X | `post` | `direct` |
 | `t.co/AbC123` | X | `null` | `short` |
+| `t.co/johndoe/status/123456` | X | `null` | `null` |
 | `example.org/unknown` | `null` | `null` | `null` |
 
 A `direct` link uses a resource route. This includes embedded posts, profiles and `youtu.be` links containing a video ID. A `share` link uses an explicit sharing route. A `short` link contains an opaque code. Applications that need the final destination of a shared or shortened link must resolve it separately.
+
+### Checking for a direct LinkedIn profile
+
+In 1.x, alphanumeric `lnkd.in` codes retain the legacy `profile` category. Their destination is unknown and can be outside LinkedIn. Codes containing `-` or `_` have a `null` category. Both forms return `short`. The lowercase `/p/` route takes precedence and identifies a post share.
+
+Check both the category and the link type when accepting direct profile URLs.
+
+```php
+<?php
+
+require 'vendor/autoload.php';
+
+use AndreInocenti\SocialMediaUrlValidator\UrlValidator;
+
+$validator = new UrlValidator();
+$url = 'https://lnkd.in/dExample';
+
+$isDirectProfile = $validator->linkedInCategory($url) === 'profile'
+    && $validator->detectLinkType($url) === 'direct';
+
+var_dump($isDirectProfile); // false
+```
+
+For `t.co`, only a single valid code gets the `short` type. Other paths with a nonempty first segment still identify X for compatibility. Their category and link type are both `null`, even if the path contains `/status/`.
 
 ### Routes without IDs
 
@@ -100,9 +127,11 @@ Each platform check takes a URL string and returns a boolean. Each category meth
 ## Release notes for 1.1.0 (unreleased)
 
 - Added `detectLinkType()` and support for additional publication, sharing and embed URLs. LinkedIn feed and embed routes recognize `activity`, `share` and `ugcPost` URNs.
-- **Migration from 1.0.11** — `lnkd.in/{code}` now returns category `null` instead of `profile`. Use `detectLinkType()` to identify these short links. The dedicated `lnkd.in/p/{code}` route returns `post` and `share`.
+- **Upgrading from 1.0.11** — Use `detectLinkType()` to distinguish alphanumeric `lnkd.in` codes from direct profiles. Both retain `profile`. The dedicated `lnkd.in/p/{code}` route returns `post` and `share`.
+- Some reserved routes now have more specific results. Instagram `/reels/` returns `reel`, Instagram `/share/` has an unknown category and type `share`, and YouTube `/live/` returns `video`. Facebook redirects and sharing dialogs retain platform recognition with a `null` category and link type.
 - Facebook and TikTok photo posts and the generic TikTok player return `post`. Facebook direct reels retain `video`, while `/share/r/{code}` returns `reel`.
 - For compatibility, `fb.watch`, `vm.tiktok.com`, `vt.tiktok.com` and `tiktok.com/t/{code}` retain `video`. Their link type is `short`. The destination remains unverified.
+- **Subclasses** — Check existing methods against the new signatures `UrlValidator::detectLinkType(string $url): ?string` and `classify(SocialUrl $url): ?Classification` on the six platform validators. Rename incompatible methods before upgrading to avoid a PHP fatal error when the subclass loads. The `PlatformValidator` interface is unchanged.
 
 ## Contributing
 
