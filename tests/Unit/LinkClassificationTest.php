@@ -1,0 +1,59 @@
+<?php
+
+use AndreInocenti\SocialMediaUrlValidator\Contracts\PlatformValidator;
+use AndreInocenti\SocialMediaUrlValidator\Enums\PlatformsEnum;
+use AndreInocenti\SocialMediaUrlValidator\UrlValidator;
+
+it('classifies social links consistently across the public API', function (
+    string $url,
+    ?string $platform,
+    ?string $category,
+    ?string $type
+) {
+    $v = new UrlValidator();
+    expect($v->detectSocialMedia($url))->toBe($platform)
+        ->and($v->detectSocialMediaCategory($url))->toBe($category)
+        ->and($v->detectLinkType($url))->toBe($type);
+
+    foreach (PlatformsEnum::cases() as $network) {
+        $class = $network->getValidatorClass();
+        $validator = new $class();
+        $matches = $network->value === $platform;
+        $expected = $matches ? $category : null;
+        $check = 'is' . $network->value;
+        $detect = lcfirst($network->value) . 'Category';
+
+        expect($validator->matches($url))->toBe($matches)
+            ->and($validator->detectUrlCategory($url))->toBe($expected)
+            ->and($v->$check($url))->toBe($matches)
+            ->and($v->$detect($url))->toBe($expected);
+    }
+
+    expect($v->isTwitter($url))->toBe($platform === 'X')
+        ->and($v->twitterCategory($url))->toBe($platform === 'X' ? $category : null);
+})->with(require __DIR__ . '/../Fixtures/socialLinks.php');
+
+it('keeps validators that only implement the original contract usable', function () {
+    $v = new class extends UrlValidator {
+        public function __construct()
+        {
+            parent::__construct();
+            $this->platformValidators[] = new class implements PlatformValidator {
+                public function matches(string $url): bool
+                {
+                    return $url === 'https://example.org/local';
+                }
+
+                public function detectUrlCategory(string $url): ?string
+                {
+                    return 'local';
+                }
+            };
+        }
+    };
+
+    $url = 'https://example.org/local';
+    expect($v->detectSocialMedia($url))->toBeNull()
+        ->and($v->detectSocialMediaCategory($url))->toBe('local')
+        ->and($v->detectLinkType($url))->toBeNull();
+});
