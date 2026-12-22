@@ -20,6 +20,11 @@ class LinkedInValidator extends PlatformClassifier
             if (preg_match('~^/p(?:/[A-Za-z0-9_-]+)?$~', $path)) {
                 return new Classification(Platform::LINKEDIN, Category::POST, LinkType::SHARE);
             }
+
+            // In v1, alphanumeric short codes retain PROFILE even though the destination is unknown.
+            if (preg_match('~^/[A-Za-z0-9]+$~', $path)) {
+                return new Classification(Platform::LINKEDIN, Category::PROFILE, LinkType::SHORT);
+            }
             if (preg_match('~^/[A-Za-z0-9_-]+$~', $path)) {
                 return new Classification(Platform::LINKEDIN, null, LinkType::SHORT);
             }

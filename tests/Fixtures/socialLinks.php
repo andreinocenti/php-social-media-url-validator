@@ -4,7 +4,7 @@
 $examples = [
     // Issue #1
     ['https://lnkd.in/p/dExample', 'LinkedIn', 'post', 'share'],
-    ['https://lnkd.in/dExample', 'LinkedIn', null, 'short'],
+    ['https://lnkd.in/dExample', 'LinkedIn', 'profile', 'short'],
     ['https://www.linkedin.com/feed/update/urn:li:share:1234567890123456789/', 'LinkedIn', 'post', 'direct'],
     ['https://www.linkedin.com/feed/update/urn:li:ugcPost:1234567890123456789/', 'LinkedIn', 'post', 'direct'],
     ['https://www.linkedin.com/embed/feed/update/urn:li:activity:1234567890123456789', 'LinkedIn', 'post', 'direct'],
@@ -39,7 +39,6 @@ return [
 
     // Previously recognized routes can identify the content type without an ID.
     ['https://lnkd.in/p/', 'LinkedIn', 'post', 'share'],
-    ['https://lnkd.in/P', 'LinkedIn', null, 'short'],
     ['lnkd.in/p?trk=test', 'LinkedIn', 'post', 'share'],
     ['https://linkedin.com/feed/update/urn:li:activity:', 'LinkedIn', 'post', 'direct'],
     ['https://linkedin.com/feed/update/urn:li:share:/', 'LinkedIn', 'post', 'direct'],
@@ -55,6 +54,12 @@ return [
 
     // Variants, short links and existing resources
     ['HTTP://LNKD.IN/p/dE_x-AMpLe/?trk=1#x', 'LinkedIn', 'post', 'share'],
+    ['https://lnkd.in/P', 'LinkedIn', 'profile', 'short'],
+    ['https://lnkd.in/abcDEF12', 'LinkedIn', 'profile', 'short'],
+    ['lnkd.in/xyzABC/?trk=test#top', 'LinkedIn', 'profile', 'short'],
+    ['https://lnkd.in/12345/', 'LinkedIn', 'profile', 'short'],
+    ['https://lnkd.in/d-Example', 'LinkedIn', null, 'short'],
+    ['https://lnkd.in/d_Example', 'LinkedIn', null, 'short'],
     ['lnkd.in/dE_x-AMpLe/?trk=1#x', 'LinkedIn', null, 'short'],
     ['https://linkedin.com/embed/feed/update/urn:li:share:123/?x=1#top', 'LinkedIn', 'post', 'direct'],
     ['https://br.linkedin.com/embed/feed/update/urn:li:ugcPost:123/', 'LinkedIn', 'post', 'direct'],
