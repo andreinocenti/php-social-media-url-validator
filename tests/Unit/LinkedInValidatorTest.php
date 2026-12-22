@@ -88,7 +88,7 @@ describe('LinkedIn', function () {
         $url = [
             ['https://www.linkedin.com/in/alessandra-feij%C3%B3-8302652b/',  PlatformsCategoriesEnum::PROFILE],
             ['https://linkedin.com/in/public-user-123?test=123', PlatformsCategoriesEnum::PROFILE],
-            ['https://lnkd.in/xyzABC', PlatformsCategoriesEnum::PROFILE],
+            ['https://lnkd.in/xyzABC', null],
             ['https://linkedin.com/company/examplecorp/', PlatformsCategoriesEnum::COMPANY],
             ['https://www.linkedin.com/company/kakaka/about/', PlatformsCategoriesEnum::COMPANY],
             ['https://www.linkedin.com/feed/update/urn:li:activity:1234567890123456789', PlatformsCategoriesEnum::POST],
@@ -101,7 +101,7 @@ describe('LinkedIn', function () {
         $v = new LinkedInValidator;
         foreach ($url as $u) {
             expect($v->matches($u[0]))->toBeTrue();
-            expect($v->detectUrlCategory($u[0]))->toBe($u[1]->value);
+            expect($v->detectUrlCategory($u[0]))->toBe($u[1]?->value);
         }
     });
 
@@ -151,10 +151,10 @@ describe('LinkedIn', function () {
             ->toBe(PlatformsCategoriesEnum::PROFILE->value);
     });
 
-    it('detects PROFILE from lnkd.in short link', function () {
+    it('recognizes an opaque lnkd.in short link without inferring its destination', function () {
         $url = 'https://lnkd.in/abcDEF12';
-        expect($this->validator->detectUrlCategory($url))
-            ->toBe(PlatformsCategoriesEnum::PROFILE->value);
+        expect($this->validator->matches($url))->toBeTrue();
+        expect($this->validator->detectUrlCategory($url))->toBeNull();
     });
 
     it('detects COMPANY', function () {
