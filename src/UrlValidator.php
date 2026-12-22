@@ -106,8 +106,9 @@ class UrlValidator
         $match = $this->findMatch($url);
         if ($match instanceof PlatformValidator) {
             $name = (new \ReflectionClass($match))->getShortName();
-            foreach (PlatformsEnum::cases() as $platform) {
-                if (str_ends_with($platform->getValidatorClass(), '\\' . $name)) {
+            foreach (self::nativePlatforms() as $class => $platform) {
+                if ($match instanceof $class
+                    || (!$match instanceof PlatformClassifier && str_ends_with($class, '\\' . $name))) {
                     return $platform->value;
                 }
             }
@@ -133,19 +134,33 @@ class UrlValidator
     private function findMatch(string $url): Classification|PlatformValidator|null
     {
         $parsed = SocialUrl::parse($url);
+        $native = self::nativePlatforms();
         foreach ($this->platformValidators as $validator) {
-            if ($validator instanceof PlatformClassifier) {
+            // Only native classes can bypass potentially overridden contract methods.
+            if ($validator instanceof PlatformClassifier && isset($native[$validator::class])) {
                 $result = $parsed === null ? null : $validator->classify($parsed);
                 if ($result !== null) {
                     return $result;
                 }
             } elseif ($validator->matches($url)) {
-                // Subclasses can supply validators implementing only the original contract.
                 return $validator;
             }
         }
 
         return null;
+    }
+
+    /** @return array<class-string<PlatformClassifier>, PlatformsEnum> */
+    private static function nativePlatforms(): array
+    {
+        static $platforms = [];
+        if ($platforms === []) {
+            foreach (PlatformsEnum::cases() as $platform) {
+                $platforms[$platform->getValidatorClass()] = $platform;
+            }
+        }
+
+        return $platforms;
     }
 
     /**

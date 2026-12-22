@@ -3,6 +3,7 @@
 use AndreInocenti\SocialMediaUrlValidator\Contracts\PlatformValidator;
 use AndreInocenti\SocialMediaUrlValidator\Enums\PlatformsEnum;
 use AndreInocenti\SocialMediaUrlValidator\Internal\SocialUrl;
+use AndreInocenti\SocialMediaUrlValidator\Platforms\InstagramValidator;
 use AndreInocenti\SocialMediaUrlValidator\UrlValidator;
 
 it('preserves the first query value exactly when matching names case-insensitively', function () {
@@ -38,6 +39,53 @@ it('classifies social links consistently across the public API', function (
     expect($v->isTwitter($url))->toBe($platform === 'X')
         ->and($v->twitterCategory($url))->toBe($platform === 'X' ? $category : null);
 })->with(require __DIR__ . '/../Fixtures/socialLinks.php');
+
+it('honors a subclass rejecting an otherwise recognized URL', function () {
+    $v = new class extends UrlValidator {
+        public function __construct()
+        {
+            $this->platformValidators = [new class extends InstagramValidator {
+                public function matches(string $url): bool
+                {
+                    return false;
+                }
+            }];
+        }
+    };
+
+    $url = 'https://instagram.com/example';
+    expect($v->detectSocialMedia($url))->toBeNull()
+        ->and($v->detectSocialMediaCategory($url))->toBeNull()
+        ->and($v->detectLinkType($url))->toBeNull();
+});
+
+it('uses the first matching subclass and identifies its native platform', function () {
+    $v = new class extends UrlValidator {
+        public function __construct()
+        {
+            $this->platformValidators = [
+                new class extends InstagramValidator {
+                    public function matches(string $url): bool
+                    {
+                        return false;
+                    }
+                },
+                new class extends InstagramValidator {
+                    public function detectUrlCategory(string $url): ?string
+                    {
+                        return 'custom';
+                    }
+                },
+                new InstagramValidator(),
+            ];
+        }
+    };
+
+    $url = 'https://instagram.com/example';
+    expect($v->detectSocialMedia($url))->toBe('Instagram')
+        ->and($v->detectSocialMediaCategory($url))->toBe('custom')
+        ->and($v->detectLinkType($url))->toBeNull();
+});
 
 it('keeps validators that only implement the original contract usable', function () {
     $v = new class extends UrlValidator {
