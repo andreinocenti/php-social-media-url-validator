@@ -38,6 +38,7 @@ dataset('x-valid-matches', [
 
     // Shortener (matches true; categoria null)
     't.co short'              => 'https://t.co/AbCdEfGhIj',
+    't.co legacy status path' => 'https://t.co/johndoe/status/123456',
 ]);
 
 dataset('x-negatives', [

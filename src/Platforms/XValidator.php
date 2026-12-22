@@ -20,7 +20,12 @@ class XValidator extends PlatformClassifier
     {
         $path = $url->path;
         if ($url->host === 't.co') {
-            return preg_match('~^/[A-Za-z0-9_-]+$~', $path) ? new Classification(Platform::X, null, LinkType::SHORT) : null;
+            if (preg_match('~^/[A-Za-z0-9_-]+$~', $path)) {
+                return new Classification(Platform::X, null, LinkType::SHORT);
+            }
+
+            // Other legacy paths identify X only when the first segment is present.
+            return preg_match('~^/[^/]+~', $path) ? new Classification(Platform::X, null, null) : null;
         }
 
         if (!preg_match('~^(?:www\.|mobile\.)?(?:twitter\.com|x\.com)$~', $url->host)) {

@@ -89,6 +89,8 @@ return [
     ['https://youtu.be/Abc123Xyz12', 'Youtube', 'video', 'direct'],
     ['https://youtube.com/shorts/Abc123Xyz12', 'Youtube', 'shorts', 'direct'],
     ['https://youtube.com/@example', 'Youtube', 'channel', 'direct'],
+    ['https://t.co/AbCdEfGhIj', 'X', null, 'short'],
+    ['https://t.co/AbCdEfGhIj/', 'X', null, 'short'],
     ['https://t.co/AbCd123/?x=1#test', 'X', null, 'short'],
     ['https://x.com/example/status/123/photo/1', 'X', 'post', 'direct'],
     ['https://twitter.com/i/web/status/123', 'X', 'post', 'direct'],
@@ -157,6 +159,12 @@ return [
     ['https://fb.com/R%C3%A1dio/posts/pfbid123', 'Facebook', 'post', 'direct'],
     ['https://facebook.com/example%2Ename/videos/123', 'Facebook', 'video', 'direct'],
 
+    // Legacy t.co paths identify X without identifying a short code or a post.
+    ['https://t.co/johndoe/status/123456', 'X', null, null],
+    ['https://t.co/abc/extra', 'X', null, null],
+    ['https://t.co/abc/extra/?ref=test', 'X', null, null],
+    ['https://t.co/abc.def', 'X', null, null],
+
     // Provider only: avoid the legacy profile fallback on malformed paths.
     ['https://lnkd.in/p/AbC/extra', 'LinkedIn', null, null],
     ['https://linkedin.com/feed/update/urn:li:share:abc', 'LinkedIn', null, null],
@@ -194,7 +202,8 @@ return [
     ['https://youtube.com/live/abc/extra', null, null, null],
     ['https://t.co/', null, null, null],
     ['https://t.co/?ref=abc', null, null, null],
-    ['https://t.co/abc/extra', null, null, null],
+    ['https://t.co//extra', null, null, null],
+    ['https://t.co.example.org/abc', null, null, null],
     ['https://linkedin.com.example.org/feed/update/urn:li:share:123', null, null, null],
     ['https://fakeinstagram.com/share/reel/ABC', null, null, null],
     ['https://facebook.com.example.org/photo.php?fbid=1', null, null, null],
