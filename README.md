@@ -2,6 +2,8 @@
 
 A PHP library for recognizing social media URLs and classifying their content and link types. All checks run locally. The library never follows redirects or fetches content.
 
+Version 1.2 recognizes 11 platforms. See [platform-specific methods](#platform-specific-methods) and the [URL format reference](docs/URL_FORMATS.md) for supported hosts, routes and examples.
+
 ## Installation
 
 Use PHP 8.1 or later and install the package with Composer.
@@ -59,6 +61,18 @@ Each method returns `null` when its answer is unknown. A platform can be recogni
 | `tiktok.com/player/v1/123` | Tiktok | `post` | `direct` |
 | `tiktok.com/v/123.html` | Tiktok | `video` | `direct` |
 | `vm.tiktok.com/AbC123` | Tiktok | `video` | `short` |
+| `tiktok.com/@example/live` | Tiktok | `live` | `direct` |
+| `tiktok.com/share/user/123` | Tiktok | `profile` | `share` |
+| `kwai.com/@example/video/123` | Kwai | `video` | `direct` |
+| `k.kwai.com/l/AbC123` | Kwai | `live` | `short` |
+| `twitch.tv/example` | Twitch | `channel` | `direct` |
+| `clips.twitch.tv/embed?clip=Example-1` | Twitch | `clip` | `direct` |
+| `bsky.app/profile/example.org/post/abc123` | Bluesky | `post` | `direct` |
+| `go.bsky.app/5XQRRF8` | Bluesky | `starter_pack` | `short` |
+| `threads.net/t/AbC123` | Threads | `post` | `direct` |
+| `threads.com/share/AbC123` | Threads | `null` | `share` |
+| `reddit.com/r/php/comments/abc123/comment/def456` | Reddit | `comment` | `direct` |
+| `reddit.com/r/php/s/AbC123` | Reddit | `null` | `share` |
 | `music.youtube.com/watch?v=Abc123Xyz12` | Youtube | `video` | `direct` |
 | `youtu.be/Abc123Xyz12` | Youtube | `video` | `direct` |
 | `x.com/example/status/123` | X | `post` | `direct` |
@@ -115,16 +129,47 @@ Other routes still require an ID. For example, `instagram.com/p/`, `youtube.com/
 
 Each platform check takes a URL string and returns a boolean. Each category method takes the same input and returns a category string or `null`.
 
+Both `UrlValidator` and `ExtendedUrlValidator` recognize all 11 platforms with the three generic detectors. Use `ExtendedUrlValidator` for the five new pairs of shortcuts. It inherits every method of `UrlValidator`.
+
+```php
+<?php
+
+require 'vendor/autoload.php';
+
+use AndreInocenti\SocialMediaUrlValidator\ExtendedUrlValidator;
+
+$validator = new ExtendedUrlValidator();
+
+var_dump($validator->kwaiCategory('kwai.com/@example'));                     // "profile"
+var_dump($validator->twitchCategory('twitch.tv/example/clip/AbC-123'));        // "clip"
+var_dump($validator->blueskyCategory('bsky.app/profile/example.org/feed/id')); // "feed"
+var_dump($validator->isThreads('threads.com/@example/post/AbC123'));          // true
+var_dump($validator->redditCategory('reddit.com/r/php'));                    // "group"
+var_dump($validator->tiktokCategory('tiktok.com/@example/story/123'));        // "story"
+```
+
 | Platform | Check | Category method | Categories |
 | --- | --- | --- | --- |
 | Instagram | `isInstagram()` | `instagramCategory()` | `profile`, `post`, `reel`, `igtv`, `story` |
 | LinkedIn | `isLinkedIn()` | `linkedInCategory()` | `profile`, `company`, `group`, `post` |
 | Facebook | `isFacebook()` | `facebookCategory()` | `profile`, `post`, `reel`, `video` |
-| TikTok | `isTikTok()` | `tiktokCategory()` | `profile`, `video`, `post` |
+| TikTok | `isTikTok()` | `tiktokCategory()` | `profile`, `video`, `post`, `live`, `story`, `playlist`, `collection` |
 | YouTube | `isYouTube()` | `youtubeCategory()` | `channel`, `user`, `custom`, `video`, `shorts`, `playlist` |
 | X / Twitter | `isX()`, `isTwitter()` | `xCategory()`, `twitterCategory()` | `profile`, `post` |
+| Kwai | `isKwai()` | `kwaiCategory()` | `profile`, `video`, `post`, `playlist`, `live` |
+| Twitch | `isTwitch()` | `twitchCategory()` | `channel`, `video`, `clip`, `live`, `collection`, `group`, `chat` |
+| Bluesky | `isBluesky()` | `blueskyCategory()` | `profile`, `post`, `feed`, `list`, `starter_pack` |
+| Threads | `isThreads()` | `threadsCategory()` | `profile`, `post` |
+| Reddit | `isReddit()` | `redditCategory()` | `profile`, `group`, `feed`, `post`, `comment`, `live`, `collection`, `image`, `video` |
 
-## Release notes for 1.1.0 (unreleased)
+## Release notes for 1.2.0 (unreleased)
+
+- Added Kwai, Twitch, Bluesky, Threads and Reddit. Expanded support for TikTok LIVE, stories, playlists, collections, embeds and mobile sharing links.
+- **Upgrading from 1.1.0** — Existing calls keep their signatures. The platform strings `Tiktok` and `Youtube`, the three link types and the original TikTok short-link categories are unchanged. Some previously unknown URLs now return a platform and a category or link type.
+- **Enums** — `PlatformsEnum` has five additional cases. `PlatformsCategoriesEnum` adds `clip`, `comment`, `collection`, `list`, `starter_pack`, `chat` and `image`. Update exhaustive `match` expressions and allowlists that process new results or iterate over `cases()`.
+- **Extensions** — `PlatformValidator` is unchanged. The new shortcuts live on `ExtendedUrlValidator` so subclasses of `UrlValidator` can keep their own names and signatures. In the generic detectors, custom validators keep priority over newly supported routes. Existing native matches retain their original order.
+
+## Release notes for 1.1.0
 
 - Added `detectLinkType()` and support for additional publication, sharing and embed URLs. LinkedIn feed and embed routes recognize `activity`, `share` and `ugcPost` URNs.
 - **Upgrading from 1.0.11** — Use `detectLinkType()` to distinguish alphanumeric `lnkd.in` codes from direct profiles. Both retain `profile`. The dedicated `lnkd.in/p/{code}` route returns `post` and `share`.
