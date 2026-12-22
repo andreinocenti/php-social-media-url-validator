@@ -1,149 +1,110 @@
 # Social Media URL Validator
 
-**Social Media URL Validator** is a lightweight PHP library for validating, parsing, and inspecting URLs—both generic and platform-specific (Instagram, Facebook, TikTok, LinkedIn, YouTube, Twitter). It provides:
-
-- **Generic URL validation and detection**
-- **Specific Social Media URL validation and detection**
-- **Social Media URL Category validation and detection**
-
----
-
-## Features
-
-- **URL syntax validation**
-- **Platform-specific validation** and **ID extraction**
-  - Instagram posts and profiles
-  - Facebook posts and pages
-  - TikTok videos and profiles
-  - LinkedIn posts and profiles
-  - YouTube channels, videos, and custom URLs
-  - Twitter/X tweets and profiles
----
+A PHP library for recognizing social media URLs and classifying their content and link types. All checks run locally. The library never follows redirects or fetches content.
 
 ## Installation
 
-Require the package via Composer:
+Use PHP 8.1 or later and install the package with Composer.
 
 ```bash
 composer require andreinocenti/php-social-media-url-validator
 ```
 
----
-
-## Validator Basic Usage
+## Usage
 
 ```php
-use AndreInocenti\SocialUrlValidator\UrlValidator;
+<?php
 
-$validator = new UrlValidator();
+require 'vendor/autoload.php';
 
-// is Instagram URL detect
-echo $validator->isInstagram('https://www.instagram.com/p/POSTID/'));
-Output: "instagram"
-
-// Generic social media URL detect
-echo $validator->detect('https://www.instagram.com/p/POSTID/'));
-Output: "instagram"
-
-
-// // Instagram post URL check
-// $url = 'https://www.instagram.com/p/POSTID/';
-// if ($validator->isInstagramUrl($url)) {
-//     $postId = $validator->extractInstagramId($url);
-//     echo "Instagram Post ID: $postId";
-// }
-
-```
-
----
-
-## URL Category Detection Basic Usage
-
-Beyond simply checking if a URL belongs to a given platform, you can also **detect the specific resource type** (e.g. profile, post, video, reel) using the `detectUrlCategory()` method:
-
-```php
 use AndreInocenti\SocialMediaUrlValidator\UrlValidator;
 
-$validator = new UrlValidator;
+$validator = new UrlValidator();
+$url = 'https://lnkd.in/p/dExample';
 
-$url = 'https://www.instagram.com/p/POSTID/';
-if ($validator->isInstagram($url)) {
-    echo $validator->instagramCategory($url);
-    output: 'post'
-}
+var_dump($validator->detectSocialMedia($url));         // "LinkedIn"
+var_dump($validator->detectSocialMediaCategory($url)); // "post"
+var_dump($validator->detectLinkType($url));            // "share"
 
-$url = 'https://x.com/X/status/1942652662987776268';
-$validator->detectSocialMediaCategory($url);
-output: 'post'
+var_dump($validator->isLinkedIn($url));               // true
+var_dump($validator->linkedInCategory($url));         // "post"
 ```
 
----
-## Social URL Validator Functions
+Social media methods accept HTTP and HTTPS URLs, as well as links without a scheme. They support a trailing slash, query parameters and fragments. Hostnames are case-insensitive. Identifiers retain their original capitalization.
 
-The functions below allow you to validate or detect URLs for various social media platforms. Each function returns `true` if the URL is valid for that platform, or `false` otherwise. Additionally the `detect()` function returns the name of the social media platform if the URL is valid, or `null` if it is not recognized.
+Use `isUrl(string $url): bool` for a separate syntax check using PHP's `FILTER_VALIDATE_URL`. For example, `instagram.com/example` is a recognized Instagram profile, but `isUrl()` requires a scheme.
 
+## Interpreting results
 
-| Function                   | Description                                                      |
-| -------------------------- | ---------------------------------------------------------------- |
-| `isInstagram(string $url)` | Returns `true` if the URL is a valid Instagram profile/post/…    |
-| `isTwitter(string $url)`   | Returns `true` if the URL is a valid Twitter/X profile/tweet     |
-| `isFacebook(string $url)`  | Returns `true` if the URL is a valid Facebook profile/page/post  |
-| `isLinkedIn(string $url)`  | Returns `true` if the URL is a valid LinkedIn profile/company/post |
-| `isTikTok(string $url)`    | Returns `true` if the URL is a valid TikTok profile/video       |
-| `isYouTube(string $url)`   | Returns `true` if the URL is a valid YouTube channel/video/shorts |
-| `detectSocialMedia(string $url)`   | Returns a string with the name of the Social Media for a generic Social Media URL, or `null` if not recognized |
+- `detectSocialMedia(string $url): ?string` returns the recognized platform name.
+- `detectSocialMediaCategory(string $url): ?string` returns the resource category inferred from the URL.
+- `detectLinkType(string $url): ?string` returns `direct`, `share` or `short`, corresponding to the values of `LinkTypeEnum`.
 
+Each method returns `null` when its answer is unknown. A platform can be recognized even when the content category is unknown.
 
----
-## Social Media URL Category Detector
+| URL | Platform | Category | Link type |
+| --- | --- | --- | --- |
+| `linkedin.com/feed/update/urn:li:ugcPost:123` | LinkedIn | `post` | `direct` |
+| `lnkd.in/p/dExample` | LinkedIn | `post` | `share` |
+| `lnkd.in/dExample` | LinkedIn | `null` | `short` |
+| `instagram.com/example/p/AbC123/` | Instagram | `post` | `direct` |
+| `instagram.com/share/reel/AbC123/` | Instagram | `reel` | `share` |
+| `instagram.com/share/AbC123/` | Instagram | `null` | `share` |
+| `facebook.com/share/r/AbC123/` | Facebook | `reel` | `share` |
+| `fb.com/example/posts/123` | Facebook | `post` | `direct` |
+| `fb.watch/AbC123` | Facebook | `video` | `short` |
+| `tiktok.com/@example/photo/123` | Tiktok | `post` | `direct` |
+| `tiktok.com/player/v1/123` | Tiktok | `post` | `direct` |
+| `tiktok.com/v/123.html` | Tiktok | `video` | `direct` |
+| `vm.tiktok.com/AbC123` | Tiktok | `video` | `short` |
+| `music.youtube.com/watch?v=Abc123Xyz12` | Youtube | `video` | `direct` |
+| `youtu.be/Abc123Xyz12` | Youtube | `video` | `direct` |
+| `x.com/example/status/123` | X | `post` | `direct` |
+| `t.co/AbC123` | X | `null` | `short` |
+| `example.org/unknown` | `null` | `null` | `null` |
 
+A `direct` link uses a resource route. This includes embedded posts, profiles and `youtu.be` links containing a video ID. A `share` link uses an explicit sharing route. A `short` link contains an opaque code. Applications that need the final destination of a shared or shortened link must resolve it separately.
 
-| Function                           | Description                                                                                         |
-| ---------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `instagramCategory(string $url)`   | Returns the resource category for an Instagram URL (`profile`, `post`, `reel`, `igtv`, or `null`)  |
-| `twitterCategory(string $url)`     | Returns the resource category for a Twitter/X URL (`profile`, `tweet`, or `null`)                   |
-| `facebookCategory(string $url)`    | Returns the resource category for a Facebook URL (`profile`, `page`, `post`, or `null`)             |
-| `linkedInCategory(string $url)`    | Returns the resource category for a LinkedIn URL (`profile`, `company`, `post`, or `null`)          |
-| `tiktokCategory(string $url)`      | Returns the resource category for a TikTok URL (`profile`, `video`, or `null`)                      |
-| `youTubeCategory(string $url)`     | Returns the resource category for a YouTube URL (`channel`, `user`, `custom`, `video`, `shorts`, or `null`) |
-| `detectSocialMediaCategory(string $url)`   | Returns the resource category for a generic Social Media URL, or `null` if not recognized                               |
+### Routes without IDs
 
+A category describes what the route represents. It does not guarantee a complete identifier or a reachable resource. Some previously recognized routes provide enough information to classify them even without an ID.
 
----
+| URL | Category | Link type |
+| --- | --- | --- |
+| `lnkd.in/p/` | `post` | `share` |
+| `instagram.com/share/` | `null` | `share` |
+| `instagram.com/reels/` | `reel` | `direct` |
+| `facebook.com/share/p/` | `post` | `share` |
+| `facebook.com/share/r/` | `reel` | `share` |
+| `facebook.com/photo.php?fbid=` | `post` | `direct` |
+| `youtube.com/live/` | `video` | `direct` |
 
-### URL Category Detection - Supported Platforms & Categories
+Other routes still require an ID. For example, `instagram.com/p/`, `youtube.com/shorts/` and `tiktok.com/@example/video/` return `null` for all three methods.
 
-| Platform     | Category   | Example URL                                                |
-| ------------ | ---------- | ---------------------------------------------------------- |
-| **Instagram**| `profile`  | `https://instagram.com/username/`                          |
-|              | `post`     | `https://instagram.com/p/POSTID/`                          |
-|              | `reel`     | `https://instagram.com/reel/REELID/`                       |
-|              | `igtv`     | `https://instagram.com/tv/VIDEOID/`                        |
-| **Twitter/X**| `profile`  | `https://twitter.com/username`                             |
-|              | `post`    | `https://twitter.com/username/status/TWEETID`              |
-| **Facebook** | `profile`  | `https://facebook.com/profile.php?id=1234`                 |
-|              | `page`     | `https://facebook.com/PageName`                            |
-|              | `post`     | `https://facebook.com/PageName/posts/POSTID`               |
-| **LinkedIn** | `profile`  | `https://linkedin.com/in/username`                         |
-|              | `company`  | `https://linkedin.com/company/companyName`                 |
-|              | `post`     | `https://linkedin.com/feed/update/urn:li:activity:ACTID`   |
-| **TikTok**   | `profile`  | `https://www.tiktok.com/@username`                         |
-|              | `video`    | `https://www.tiktok.com/@username/video/VIDEOID`           |
-| **YouTube**  | `channel`  | `https://www.youtube.com/channel/CHANNELID`                |
-|              | `user`     | `https://www.youtube.com/user/USERNAME`                    |
-|              | `custom`   | `https://www.youtube.com/c/CUSTOMNAME`                     |
-|              | `video`    | `https://www.youtube.com/watch?v=VIDEOID`                  |
-|              | `shorts`   | `https://www.youtube.com/shorts/SHORTID`                   |
+## Platform-specific methods
 
+Each platform check takes a URL string and returns a boolean. Each category method takes the same input and returns a category string or `null`.
 
+| Platform | Check | Category method | Categories |
+| --- | --- | --- | --- |
+| Instagram | `isInstagram()` | `instagramCategory()` | `profile`, `post`, `reel`, `igtv`, `story` |
+| LinkedIn | `isLinkedIn()` | `linkedInCategory()` | `profile`, `company`, `group`, `post` |
+| Facebook | `isFacebook()` | `facebookCategory()` | `profile`, `post`, `reel`, `video` |
+| TikTok | `isTikTok()` | `tiktokCategory()` | `profile`, `video`, `post` |
+| YouTube | `isYouTube()` | `youtubeCategory()` | `channel`, `user`, `custom`, `video`, `shorts`, `playlist` |
+| X / Twitter | `isX()`, `isTwitter()` | `xCategory()`, `twitterCategory()` | `profile`, `post` |
+
+## Release notes for 1.1.0 (unreleased)
+
+- Added `detectLinkType()` and support for additional publication, sharing and embed URLs. LinkedIn feed and embed routes recognize `activity`, `share` and `ugcPost` URNs.
+- **Migration from 1.0.11** — `lnkd.in/{code}` now returns category `null` instead of `profile`. Use `detectLinkType()` to identify these short links. The dedicated `lnkd.in/p/{code}` route returns `post` and `share`.
+- Facebook and TikTok photo posts and the generic TikTok player return `post`. Facebook direct reels retain `video`, while `/share/r/{code}` returns `reel`.
+- For compatibility, `fb.watch`, `vm.tiktok.com`, `vt.tiktok.com` and `tiktok.com/t/{code}` retain `video`. Their link type is `short`. The destination remains unverified.
 
 ## Contributing
 
-Contributions are welcome! Please open issues or pull requests on the GitHub repository.
-
----
+Run `vendor/bin/pest` after installing development dependencies with `composer install`. Issues and pull requests are welcome.
 
 ## License
 
-The MIT License (MIT). Please see [LICENSE](LICENSE.md) for more information.
-
+[MIT](LICENSE)
