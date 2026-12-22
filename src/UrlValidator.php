@@ -7,6 +7,7 @@ use AndreInocenti\SocialMediaUrlValidator\Enums\PlatformsEnum;
 use AndreInocenti\SocialMediaUrlValidator\Internal\Classification;
 use AndreInocenti\SocialMediaUrlValidator\Internal\PlatformClassifier;
 use AndreInocenti\SocialMediaUrlValidator\Internal\SocialUrl;
+use AndreInocenti\SocialMediaUrlValidator\Internal\TikTokRoutes;
 use AndreInocenti\SocialMediaUrlValidator\Platforms\FacebookValidator;
 use AndreInocenti\SocialMediaUrlValidator\Platforms\InstagramValidator;
 use AndreInocenti\SocialMediaUrlValidator\Platforms\LinkedInValidator;
@@ -16,19 +17,24 @@ use AndreInocenti\SocialMediaUrlValidator\Platforms\YouTubeValidator;
 
 class UrlValidator
 {
+    private const ORIGINAL_VALIDATORS = [
+        InstagramValidator::class,
+        TikTokValidator::class,
+        XValidator::class,
+        LinkedInValidator::class,
+        YouTubeValidator::class,
+        FacebookValidator::class,
+    ];
+
     /** @var PlatformValidator[] */
     protected array $platformValidators;
 
     public function __construct()
     {
-        $this->platformValidators = [
-            new InstagramValidator,
-            new TikTokValidator,
-            new XValidator,
-            new LinkedInValidator,
-            new YouTubeValidator,
-            new FacebookValidator,
-        ];
+        $this->platformValidators = [];
+        foreach (self::nativePlatforms() as $class => $platform) {
+            $this->platformValidators[] = new $class();
+        }
     }
 
     public function isInstagram(string $url): bool
@@ -108,7 +114,8 @@ class UrlValidator
             $name = (new \ReflectionClass($match))->getShortName();
             foreach (self::nativePlatforms() as $class => $platform) {
                 if ($match instanceof $class
-                    || (!$match instanceof PlatformClassifier && str_ends_with($class, '\\' . $name))) {
+                    || (!$match instanceof PlatformClassifier && in_array($class, self::ORIGINAL_VALIDATORS, true)
+                        && str_ends_with($class, '\\' . $name))) {
                     return $platform->value;
                 }
             }
@@ -135,19 +142,35 @@ class UrlValidator
     {
         $parsed = SocialUrl::parse($url);
         $native = self::nativePlatforms();
+        $fallback = null;
         foreach ($this->platformValidators as $validator) {
             // Only native classes can bypass potentially overridden contract methods.
-            if ($validator instanceof PlatformClassifier && isset($native[$validator::class])) {
-                $result = $parsed === null ? null : $validator->classify($parsed);
-                if ($result !== null) {
-                    return $result;
+            if (!isset($native[$validator::class])) {
+                if ($validator->matches($url)) {
+                    return $validator;
                 }
-            } elseif ($validator->matches($url)) {
-                return $validator;
+                continue;
+            }
+            if ($parsed === null) {
+                continue;
+            }
+
+            // New routes must not shadow a custom validator appended to the 1.1 list.
+            if (!in_array($validator::class, self::ORIGINAL_VALIDATORS, true)) {
+                $fallback ??= $validator->classify($parsed);
+                continue;
+            }
+            $result = $validator::class === TikTokValidator::class
+                ? TikTokRoutes::original($parsed) : $validator->classify($parsed);
+            if ($result !== null) {
+                return $result;
+            }
+            if ($validator::class === TikTokValidator::class) {
+                $fallback ??= TikTokRoutes::additional($parsed);
             }
         }
 
-        return null;
+        return $fallback;
     }
 
     /** @return array<class-string<PlatformClassifier>, PlatformsEnum> */

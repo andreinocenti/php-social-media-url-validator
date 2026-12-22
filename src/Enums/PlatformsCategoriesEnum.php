@@ -20,4 +20,11 @@ enum PlatformsCategoriesEnum: string
     case FEED = 'feed';
     case PLAYLIST = 'playlist';
     case ACTIVITY = 'activity';
+    case CLIP = 'clip';
+    case COMMENT = 'comment';
+    case COLLECTION = 'collection';
+    case LIST = 'list';
+    case STARTER_PACK = 'starter_pack';
+    case CHAT = 'chat';
+    case IMAGE = 'image';
 }
