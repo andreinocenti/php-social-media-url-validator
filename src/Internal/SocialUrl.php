@@ -30,7 +30,7 @@ final class SocialUrl
     {
         foreach (explode('&', $this->query) as $pair) {
             $parts = explode('=', $pair, 2);
-            if ($parts[0] === $name) {
+            if (strcasecmp($parts[0], $name) === 0) {
                 return $parts[1] ?? '';
             }
         }

@@ -89,6 +89,19 @@ return [
     ['https://twitter.com/i/web/status/123', 'X', 'post', 'direct'],
     ['https://x.com/example', 'X', 'profile', 'direct'],
 
+    // Query keys ignore case. The first matching key wins, even for an empty value.
+    ['https://youtube.com/watch?V=AbC123', 'Youtube', 'video', 'direct'],
+    ['https://youtube.com/playlist?LIST=PL123', 'Youtube', 'playlist', 'direct'],
+    ['https://music.youtube.com/watch?V=AbC123', 'Youtube', 'video', 'direct'],
+    ['https://youtube.com/watch?V=&v=AbC123', null, null, null],
+    ['https://youtube.com/watch?ref=V=AbC123#V=AbC123', null, null, null],
+    ['https://facebook.com/watch?V=123', 'Facebook', 'video', 'direct'],
+    ['https://facebook.com/video.php?V=123', 'Facebook', 'video', 'direct'],
+    ['https://facebook.com/story.php?STORY_FBID=123&ID=4', 'Facebook', 'post', 'direct'],
+    ['https://facebook.com/story.php?Story_Fbid=123&Id=4', 'Facebook', 'post', 'direct'],
+    ['https://facebook.com/photo.php?FBID=123', 'Facebook', 'post', 'direct'],
+    ['https://facebook.com/photo.php?FBID=abc', 'Facebook', null, null],
+
     // Redirects and share dialogs identify Facebook but do not describe a resource.
     ['https://l.facebook.com/l.php?u=https%3A%2F%2Fexample.org', 'Facebook', null, null],
     ['https://lm.facebook.com/l.php?u=https%3A%2F%2Fexample.org', 'Facebook', null, null],

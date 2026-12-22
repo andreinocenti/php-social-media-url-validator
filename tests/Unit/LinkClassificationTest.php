@@ -2,7 +2,13 @@
 
 use AndreInocenti\SocialMediaUrlValidator\Contracts\PlatformValidator;
 use AndreInocenti\SocialMediaUrlValidator\Enums\PlatformsEnum;
+use AndreInocenti\SocialMediaUrlValidator\Internal\SocialUrl;
 use AndreInocenti\SocialMediaUrlValidator\UrlValidator;
+
+it('preserves the first query value exactly when matching names case-insensitively', function () {
+    $url = SocialUrl::parse('https://youtube.com/watch?ref=test&V=AbC_d-12&v=other#top');
+    expect($url->parameter('v'))->toBe('AbC_d-12');
+});
 
 it('classifies social links consistently across the public API', function (
     string $url,
