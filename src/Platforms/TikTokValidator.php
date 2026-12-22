@@ -2,59 +2,42 @@
 
 namespace AndreInocenti\SocialMediaUrlValidator\Platforms;
 
-use AndreInocenti\SocialMediaUrlValidator\Contracts\PlatformValidator;
-use AndreInocenti\SocialMediaUrlValidator\Enums\PlatformsCategoriesEnum;
+use AndreInocenti\SocialMediaUrlValidator\Enums\LinkTypeEnum as LinkType;
+use AndreInocenti\SocialMediaUrlValidator\Enums\PlatformsCategoriesEnum as Category;
+use AndreInocenti\SocialMediaUrlValidator\Enums\PlatformsEnum as Platform;
+use AndreInocenti\SocialMediaUrlValidator\Internal\Classification;
+use AndreInocenti\SocialMediaUrlValidator\Internal\PlatformClassifier;
+use AndreInocenti\SocialMediaUrlValidator\Internal\SocialUrl;
 
-class TikTokValidator implements PlatformValidator
+class TikTokValidator extends PlatformClassifier
 {
-    public function matches(string $url): bool
+    public function classify(SocialUrl $url): ?Classification
     {
-        $suffix = '(?:/)?(?:[?#].*)?$';
+        $host = $url->host;
+        $path = $url->path;
+        $web = in_array($host, ['tiktok.com', 'www.tiktok.com'], true);
 
-        $patterns = [
-            // Vídeo canônico: /@user/video/{id}
-            "~^(?:https?://)?(?:www\\.|m\\.)?tiktok\\.com/@[^/]+/video/([A-Za-z0-9_-]+)" . $suffix . "~i",
-            // Mobile legacy: /v/{id}
-            "~^(?:https?://)?m\\.tiktok\\.com/v/([A-Za-z0-9_-]+)" . $suffix . "~i",
-            // Embeds: /embed/{id} e /embed/v2/{id}
-            "~^(?:https?://)?(?:www\\.)?tiktok\\.com/embed/(?:v2/)?([A-Za-z0-9_-]+)" . $suffix . "~i",
-            // Short links: vm.tiktok.com, vt.tiktok.com, tiktok.com/t/{code}
-            "~^(?:https?://)?(?:vm|vt)\\.tiktok\\.com/([A-Za-z0-9]+)" . $suffix . "~i",
-            "~^(?:https?://)?(?:www\\.)?tiktok\\.com/t/([A-Za-z0-9]+)" . $suffix . "~i",
-            // Perfil: /@username
-            "~^(?:https?://)?(?:www\\.|m\\.)?tiktok\\.com/@([A-Za-z0-9._]+)" . $suffix . "~i",
-        ];
-
-        foreach ($patterns as $rx) {
-            if (preg_match($rx, $url)) return true;
-        }
-        return false;
-    }
-
-    public function detectUrlCategory(string $url): ?string
-    {
-        $suffix = '(?:/)?(?:[?#].*)?$';
-
-        // Primeiro VIDEO (todas as variantes)
-        $video = [
-            "~^(?:https?://)?(?:www\\.|m\\.)?tiktok\\.com/@[^/]+/video/([A-Za-z0-9_-]+)" . $suffix . "~i",
-            "~^(?:https?://)?m\\.tiktok\\.com/v/([A-Za-z0-9_-]+)" . $suffix . "~i",
-            "~^(?:https?://)?(?:www\\.)?tiktok\\.com/embed/(?:v2/)?([A-Za-z0-9_-]+)" . $suffix . "~i",
-            "~^(?:https?://)?(?:vm|vt)\\.tiktok\\.com/([A-Za-z0-9]+)" . $suffix . "~i",
-            "~^(?:https?://)?(?:www\\.)?tiktok\\.com/t/([A-Za-z0-9]+)" . $suffix . "~i",
-        ];
-        foreach ($video as $rx) {
-            if (preg_match($rx, $url)) {
-                return PlatformsCategoriesEnum::VIDEO->value;
-            }
+        if ((in_array($host, ['vm.tiktok.com', 'vt.tiktok.com'], true) && preg_match('~^/[A-Za-z0-9_-]+$~', $path))
+            || ($web && preg_match('~^/t/[A-Za-z0-9_-]+$~i', $path))) {
+            return new Classification(Platform::TIKTOK, Category::VIDEO, LinkType::SHORT);
         }
 
-        // Depois PROFILE
-        $profile = "~^(?:https?://)?(?:www\\.|m\\.)?tiktok\\.com/@([A-Za-z0-9._]+)" . $suffix . "~i";
-        if (preg_match($profile, $url)) {
-            return PlatformsCategoriesEnum::PROFILE->value;
+        if (!$web && $host !== 'm.tiktok.com') {
+            return null;
         }
 
-        return null;
+        if (preg_match('~^/@[A-Za-z0-9._]+/photo/\d+$~i', $path)
+            || ($web && preg_match('~^/player/v1/\d+$~i', $path))) {
+            return new Classification(Platform::TIKTOK, Category::POST);
+        }
+
+        if (preg_match('~^/@[^/]+/video/[A-Za-z0-9_-]+$~i', $path)
+            || preg_match('~^/v/\d+\.html$~i', $path)
+            || ($web && preg_match('~^/embed/(?:v2/)?[A-Za-z0-9_-]+$~i', $path))
+            || ($host === 'm.tiktok.com' && preg_match('~^/v/[A-Za-z0-9_-]+$~i', $path))) {
+            return new Classification(Platform::TIKTOK, Category::VIDEO);
+        }
+
+        return preg_match('~^/@[A-Za-z0-9._]+$~', $path) ? new Classification(Platform::TIKTOK, Category::PROFILE) : null;
     }
 }

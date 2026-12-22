@@ -1,7 +1,12 @@
 <?php
+
 namespace AndreInocenti\SocialMediaUrlValidator;
 
+use AndreInocenti\SocialMediaUrlValidator\Contracts\PlatformValidator;
 use AndreInocenti\SocialMediaUrlValidator\Enums\PlatformsEnum;
+use AndreInocenti\SocialMediaUrlValidator\Internal\Classification;
+use AndreInocenti\SocialMediaUrlValidator\Internal\PlatformClassifier;
+use AndreInocenti\SocialMediaUrlValidator\Internal\SocialUrl;
 use AndreInocenti\SocialMediaUrlValidator\Platforms\FacebookValidator;
 use AndreInocenti\SocialMediaUrlValidator\Platforms\InstagramValidator;
 use AndreInocenti\SocialMediaUrlValidator\Platforms\LinkedInValidator;
@@ -35,8 +40,6 @@ class UrlValidator
     {
         return (new InstagramValidator)->detectUrlCategory($url);
     }
-
-    // repeat for each platform...
 
     public function isX(string $url): bool
     {
@@ -98,29 +101,50 @@ class UrlValidator
         return (new YouTubeValidator)->detectUrlCategory($url);
     }
 
-
     public function detectSocialMedia(string $url): ?string
     {
-        $className = null;
-        foreach ($this->platformValidators as $validator) {
-            if ($validator->matches($url)) {
-                $className = (new \ReflectionClass($validator))->getShortName(); // ex: "FacebookValidator"
-                break;
+        $match = $this->findMatch($url);
+        if ($match instanceof PlatformValidator) {
+            $name = (new \ReflectionClass($match))->getShortName();
+            foreach (PlatformsEnum::cases() as $platform) {
+                if (str_ends_with($platform->getValidatorClass(), '\\' . $name)) {
+                    return $platform->value;
+                }
             }
+            return null;
         }
 
-        return $className
-            ? PlatformsEnum::getByShortValidatorClass($className)->value
-            : null;
+        return $match?->platform->value;
     }
 
     public function detectSocialMediaCategory(string $url): ?string
     {
+        $match = $this->findMatch($url);
+        return $match instanceof PlatformValidator ? $match->detectUrlCategory($url) : $match?->category?->value;
+    }
+
+    /** Returns direct, share, short or null without following redirects. */
+    public function detectLinkType(string $url): ?string
+    {
+        $match = $this->findMatch($url);
+        return $match instanceof Classification ? $match->type?->value : null;
+    }
+
+    private function findMatch(string $url): Classification|PlatformValidator|null
+    {
+        $parsed = SocialUrl::parse($url);
         foreach ($this->platformValidators as $validator) {
-            if ($validator->matches($url)) {
-                return $validator->detectUrlCategory($url);
+            if ($validator instanceof PlatformClassifier) {
+                $result = $parsed === null ? null : $validator->classify($parsed);
+                if ($result !== null) {
+                    return $result;
+                }
+            } elseif ($validator->matches($url)) {
+                // Subclasses can supply validators implementing only the original contract.
+                return $validator;
             }
         }
+
         return null;
     }
 
@@ -130,7 +154,7 @@ class UrlValidator
      * @param string $url The URL to validate.
      * @return bool True if the URL is valid, false otherwise.
      */
-    function isUrl(string $url): bool
+    public function isUrl(string $url): bool
     {
         return filter_var($url, FILTER_VALIDATE_URL) !== false;
     }

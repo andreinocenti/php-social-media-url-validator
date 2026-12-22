@@ -2,120 +2,95 @@
 
 namespace AndreInocenti\SocialMediaUrlValidator\Platforms;
 
-use AndreInocenti\SocialMediaUrlValidator\Contracts\PlatformValidator;
-use AndreInocenti\SocialMediaUrlValidator\Enums\PlatformsCategoriesEnum;
+use AndreInocenti\SocialMediaUrlValidator\Enums\LinkTypeEnum as LinkType;
+use AndreInocenti\SocialMediaUrlValidator\Enums\PlatformsCategoriesEnum as Category;
+use AndreInocenti\SocialMediaUrlValidator\Enums\PlatformsEnum as Platform;
+use AndreInocenti\SocialMediaUrlValidator\Internal\Classification;
+use AndreInocenti\SocialMediaUrlValidator\Internal\PlatformClassifier;
+use AndreInocenti\SocialMediaUrlValidator\Internal\SocialUrl;
 
-class FacebookValidator implements PlatformValidator
+class FacebookValidator extends PlatformClassifier
 {
-    public function matches(string $url): bool
+    private const RESERVED = 'posts|videos|watch|reel|groups|share|photo\.php|story\.php|events|help|gaming|'
+        . 'marketplace|messages|notifications|settings|home|plugins|privacy|policies|legal|people|pages|places|permalink|profile\.php';
+    private const PAGE = '(?!(?:' . self::RESERVED . ')(?:/|$))[^/]+';
+    private const PAGE_POST = '~^/' . self::PAGE . '/posts/[A-Za-z0-9_-]+$~i';
+
+    public function classify(SocialUrl $url): ?Classification
     {
-        $host   = '(?:[\\w-]+\\.)?facebook\\.com';
-        $suffix = '(?:/)?(?:[?#&].*)?$';
+        $path = $url->path;
+        if ($url->host === 'fb.watch') {
+            return preg_match('~^/[A-Za-z0-9_-]+$~', $path)
+                ? new Classification(Platform::FACEBOOK, Category::VIDEO, LinkType::SHORT)
+                : new Classification(Platform::FACEBOOK, null, null);
+        }
 
-        $specific = [
-            // PROFILE numeric
-            "~^(?:https?://)?{$host}/profile\\.php\\?id=\\d+{$suffix}~i",
+        if ($url->host === 'fb.com') {
+            return preg_match(self::PAGE_POST, $path) ? new Classification(Platform::FACEBOOK, Category::POST) : null;
+        }
 
-            // PROFILE vanity (nega rotas reservadas)
-            "~^(?:https?://)?{$host}/"
-                . "(?!(?:posts|videos|watch|reel|groups|story\\.php|events|help|gaming|marketplace|messages|notifications|settings|home|plugins|privacy|policies|legal|people|pages|places|permalink)(?:/|$|[?#&]))"
-                . "[0-9A-Za-z\\.]+{$suffix}~i",
+        if (!preg_match('~^(?:[\w-]+\.)?facebook\.com$~', $url->host)) {
+            return null;
+        }
 
-            // POST (page), story.php, grupos (posts|permalink)
-            "~^(?:https?://)?{$host}/[^/]+/posts/[A-Za-z0-9_-]+{$suffix}~i",
-            "~^(?:https?://)?{$host}/story\\.php\\?story_fbid=\\d+&id=\\d+{$suffix}~i",
-            "~^(?:https?://)?{$host}/groups/\\d+/(?:posts|permalink)/[A-Za-z0-9_-]+{$suffix}~i",
+        if (preg_match('~^/share(?:/([pr])(?:/[A-Za-z0-9_-]+)?)?$~i', $path, $parts)) {
+            $category = match (strtolower($parts[1] ?? '')) {
+                'p' => Category::POST,
+                'r' => Category::REEL,
+                default => null,
+            };
+            return new Classification(Platform::FACEBOOK, $category, LinkType::SHARE);
+        }
 
-            // VIDEO (video.php|/videos/), watch?v=, reel/, fb.watch
-            "~^(?:https?://)?{$host}/(?:video\\.php\\?v=|[^/]+/videos/)\\d+{$suffix}~i",
-            "~^(?:https?://)?{$host}/watch/?\\?v=[A-Za-z0-9]+(?:[?#&].*)?$~i",
-            "~^(?:https?://)?{$host}/reel/[A-Za-z0-9]+{$suffix}~i",
-            "~^(?:https?://)?fb\\.watch/[A-Za-z0-9_]+{$suffix}~i",
+        if (strcasecmp($path, '/photo.php') === 0) {
+            // The route alone identifies a photo. An explicitly malformed ID is invalid.
+            $id = $url->parameter('fbid') ?? '';
+            return preg_match('~^[0-9]*$~', $id)
+                ? new Classification(Platform::FACEBOOK, Category::POST)
+                : new Classification(Platform::FACEBOOK, null, null);
+        }
+
+        if (preg_match(self::PAGE_POST, $path)
+            || preg_match('~^/groups/\d+/(?:posts|permalink)/[A-Za-z0-9_-]+$~i', $path)
+            || (strcasecmp($path, '/story.php') === 0
+                && preg_match('~^\d+$~', $url->parameter('story_fbid') ?? '')
+                && preg_match('~^\d+/?$~', $url->parameter('id') ?? ''))) {
+            return new Classification(Platform::FACEBOOK, Category::POST);
+        }
+
+        if (preg_match('~^/(?:' . self::PAGE . '/videos/\d+|reel/[A-Za-z0-9]+)$~i', $path)
+            || (strcasecmp($path, '/video.php') === 0 && preg_match('~^\d+/?$~', $url->parameter('v') ?? ''))
+            || (strcasecmp($path, '/watch') === 0 && preg_match('~^[A-Za-z0-9]+$~', $url->parameter('v') ?? ''))) {
+            return new Classification(Platform::FACEBOOK, Category::VIDEO);
+        }
+
+        if ($this->isProfile($path)) {
+            return new Classification(Platform::FACEBOOK, Category::PROFILE);
+        }
+
+        // Historically any Facebook host is recognized, even for unsupported resources.
+        return new Classification(Platform::FACEBOOK, null, null);
+    }
+
+    private function isProfile(string $path): bool
+    {
+        $slug = '(?:%[0-9A-Fa-f]{2}|[\p{L}\p{N}._-])+';
+        $patterns = [
+            '~^/profile\.php$~i',
+            "~^/people/{$slug}/\d+$~iu",
+            "~^/pages/{$slug}(?:/\d+)?$~iu",
+            "~^/pages/category/{$slug}/{$slug}(?:/posts)?$~iu",
+            "~^/(?:pg|gaming|groups|login)/{$slug}$~iu",
+            '~^/(?!(?:' . self::RESERVED . ')(?:/|$))' . $slug
+                . '(?:/(?!posts|videos|watch|reel|groups|story\.php)[^/]+)?$~iu',
         ];
 
-        foreach ($specific as $pattern) {
-            if (preg_match($pattern, $url)) {
+        foreach ($patterns as $pattern) {
+            if (preg_match($pattern, $path)) {
                 return true;
             }
         }
 
-        // Fallback: qualquer domínio Facebook/fb.watch
-        return (bool) preg_match("~^(?:https?://)?(?:{$host}|fb\\.watch)(?:/|$)~i", $url);
-    }
-
-    public function detectUrlCategory(string $url): ?string
-    {
-        // aceita web., pt-br., es-la., m., mbasic., etc.
-        $host   = '(?:[\\w-]+\\.)?facebook\\.com';
-        // barra final opcional + query/fragment opcionais
-        $suffix = '(?:/)?(?:[?#&].*)?$';
-
-        // slug com unicode + %XX + pontuação comum em nomes de páginas
-        $slug   = "(?:%[0-9A-Fa-f]{2}|[\\p{L}\\p{N}._-])+";
-
-        // 1) POSTS (evita capturar "posts" de páginas/category)
-        $postPatterns = [
-            "~^(?:https?://)?{$host}/[^/]+/posts/([A-Za-z0-9_-]+){$suffix}~i",
-            "~^(?:https?://)?{$host}/story\\.php\\?story_fbid=(\\d+)&id=\\d+{$suffix}~i",
-            "~^(?:https?://)?{$host}/groups/\\d+/(?:posts|permalink)/([A-Za-z0-9_-]+){$suffix}~i",
-        ];
-        foreach ($postPatterns as $p) {
-            if (preg_match($p, $url)) {
-                return PlatformsCategoriesEnum::POST->value;
-            }
-        }
-
-        // 2) VÍDEOS
-        $videoPatterns = [
-            "~^(?:https?://)?{$host}/(?:video\\.php\\?v=|[^/]+/videos/)(\\d+){$suffix}~i",
-            "~^(?:https?://)?{$host}/watch/?\\?v=([A-Za-z0-9]+)(?:[?#&].*)?$~i",
-            "~^(?:https?://)?fb\\.watch/([A-Za-z0-9_]+){$suffix}~i",
-            "~^(?:https?://)?{$host}/reel/([A-Za-z0-9]+){$suffix}~i",
-        ];
-        foreach ($videoPatterns as $p) {
-            if (preg_match($p, $url)) {
-                return PlatformsCategoriesEnum::VIDEO->value;
-            }
-        }
-
-        // 3) PERFIL/PÁGINA (cobre muita herança: pages/..., people/..., groups raiz, gaming, pg, login, vanity com unicode)
-        $profilePatterns = [
-            // profile.php com ou sem id — dataset pede tratar como PROFILE
-            "~^(?:https?://)?{$host}/profile\\.php(?:\\?id=(\\d+))?{$suffix}~i",
-
-            // /people/NOME/ID
-            "~^(?:https?://)?{$host}/people/{$slug}/(\\d+){$suffix}~iu",
-
-            // /pages/NOME/ID  (e variação sem ID)
-            "~^(?:https?://)?{$host}/pages/{$slug}/(\\d+){$suffix}~iu",
-            "~^(?:https?://)?{$host}/pages/{$slug}{$suffix}~iu",
-
-            // /pages/category/CATEGORIA/SLUG[/posts/]
-            "~^(?:https?://)?{$host}/pages/category/{$slug}/({$slug})(?:/posts/)?{$suffix}~iu",
-
-            // /pg/SLUG
-            "~^(?:https?://)?{$host}/pg/({$slug}){$suffix}~iu",
-
-            // /gaming/SLUG
-            "~^(?:https?://)?{$host}/gaming/({$slug}){$suffix}~iu",
-
-            // grupos (página raiz do grupo: id ou slug) → PROFILE no teu dataset
-            "~^(?:https?://)?{$host}/groups/(?:\\d+|{$slug}){$suffix}~iu",
-
-            // /login/ALGUMA_COISA — dataset marca como PROFILE
-            "~^(?:https?://)?{$host}/login/({$slug}){$suffix}~iu",
-
-            // Vanity genérico com 0 ou 1 subpágina NÃO-reservada (ex.: /InvestNordeste/about/)
-            "~^(?:https?://)?{$host}/"
-                . "(?!(?:posts|videos|watch|reel|groups|story\\.php|events|help|gaming|marketplace|messages|notifications|settings|home|plugins|privacy|policies|legal|people|pages|places|permalink|profile\\.php)(?:/|$|[?#&]))"
-                . "({$slug})(?:/(?!posts|videos|watch|reel|groups|story\\.php)[^/?#]+)?{$suffix}~iu",
-        ];
-        foreach ($profilePatterns as $p) {
-            if (preg_match($p, $url)) {
-                return PlatformsCategoriesEnum::PROFILE->value;
-            }
-        }
-
-        return null;
+        return false;
     }
 }

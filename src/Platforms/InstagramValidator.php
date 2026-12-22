@@ -2,47 +2,42 @@
 
 namespace AndreInocenti\SocialMediaUrlValidator\Platforms;
 
-use AndreInocenti\SocialMediaUrlValidator\Contracts\PlatformValidator;
-use AndreInocenti\SocialMediaUrlValidator\Enums\PlatformsCategoriesEnum;
+use AndreInocenti\SocialMediaUrlValidator\Enums\LinkTypeEnum as LinkType;
+use AndreInocenti\SocialMediaUrlValidator\Enums\PlatformsCategoriesEnum as Category;
+use AndreInocenti\SocialMediaUrlValidator\Enums\PlatformsEnum as Platform;
+use AndreInocenti\SocialMediaUrlValidator\Internal\Classification;
+use AndreInocenti\SocialMediaUrlValidator\Internal\PlatformClassifier;
+use AndreInocenti\SocialMediaUrlValidator\Internal\SocialUrl;
 
-class InstagramValidator implements PlatformValidator
+class InstagramValidator extends PlatformClassifier
 {
-    /** Sufixo padrão: slash opcional + query/fragment opcionais */
-    private const SUFFIX = '(?:/)?(?:[?#].*)?$';
+    private const RESERVED = 'p|reels?|share|tv|stories|accounts|explore|about|directory|developer|privacy|help|policies|legal|tags|challenge|sessions|web|graphql|api|ads|press|business|creators';
+    private const USER = '(?!(?:' . self::RESERVED . ')(?:/|$))[A-Za-z0-9._]+';
 
-    /** Rotas reservadas que NÃO são perfil */
-    private const RESERVED = '(?:p|reel|tv|stories|accounts|explore|about|directory|developer|privacy|help|policies|legal|tags|challenge|sessions|web|graphql|api|ads|press|business|creators)';
-
-    /** Padrões reutilizáveis */
-    private const RX_POST   = '~^(?:https?://)?(?:www\.)?instagram\.com/p/([A-Za-z0-9_-]+)' . self::SUFFIX . '~i';
-    private const RX_REEL   = '~^(?:https?://)?(?:www\.)?instagram\.com/reel/([A-Za-z0-9_-]+)' . self::SUFFIX . '~i';
-    private const RX_IGTV   = '~^(?:https?://)?(?:www\.)?instagram\.com/tv/([A-Za-z0-9_-]+)' . self::SUFFIX . '~i';
-    private const RX_STORY1 = '~^(?:https?://)?(?:www\.)?instagram\.com/stories/([A-Za-z0-9._]+)/([A-Za-z0-9_-]+)' . self::SUFFIX . '~i'; // user story
-    private const RX_STORY2 = '~^(?:https?://)?(?:www\.)?instagram\.com/stories/highlights/([0-9]+)' . self::SUFFIX . '~i';              // highlight
-    private const RX_PROF   = '~^(?:https?://)?(?:www\.)?instagram\.com/'
-        . '(?!(?:' . self::RESERVED . ')(?:/|$|[?#]))'
-        . '([A-Za-z0-9._]+)' . self::SUFFIX . '~i';
-
-    public function matches(string $url): bool
+    public function classify(SocialUrl $url): ?Classification
     {
-        return preg_match(self::RX_POST, $url)
-            || preg_match(self::RX_REEL, $url)
-            || preg_match(self::RX_IGTV, $url)
-            || preg_match(self::RX_STORY1, $url)
-            || preg_match(self::RX_STORY2, $url)
-            || preg_match(self::RX_PROF, $url);
-    }
-
-    public function detectUrlCategory(string $url): ?string
-    {
-        // Ordem importa: tipos específicos antes de perfil
-        if (preg_match(self::RX_POST, $url))   return PlatformsCategoriesEnum::POST->value;
-        if (preg_match(self::RX_REEL, $url))   return PlatformsCategoriesEnum::REEL->value;
-        if (preg_match(self::RX_IGTV, $url))   return PlatformsCategoriesEnum::IGTV->value;
-        if (preg_match(self::RX_STORY1, $url) || preg_match(self::RX_STORY2, $url)) {
-            return PlatformsCategoriesEnum::STORY->value;
+        if (!in_array($url->host, ['instagram.com', 'www.instagram.com'], true)) {
+            return null;
         }
-        if (preg_match(self::RX_PROF, $url))   return PlatformsCategoriesEnum::PROFILE->value;
-        return null;
+
+        $path = $url->path;
+        if (preg_match('~^/share/reel/[A-Za-z0-9_-]+$~i', $path)) {
+            return new Classification(Platform::INSTAGRAM, Category::REEL, LinkType::SHARE);
+        }
+        if (preg_match('~^/share(?:/(?!reel$)[A-Za-z0-9_-]+)?$~i', $path)) {
+            return new Classification(Platform::INSTAGRAM, null, LinkType::SHARE);
+        }
+
+        $category = match (true) {
+            (bool) preg_match('~^/p/[A-Za-z0-9_-]+(?:/embed)?$~i', $path),
+            (bool) preg_match('~^/' . self::USER . '/p/[A-Za-z0-9_-]+$~i', $path) => Category::POST,
+            (bool) preg_match('~^/(?:reels|reels?/[A-Za-z0-9_-]+)$~i', $path) => Category::REEL,
+            (bool) preg_match('~^/tv/[A-Za-z0-9_-]+$~i', $path) => Category::IGTV,
+            (bool) preg_match('~^/stories/[A-Za-z0-9._]+/[A-Za-z0-9_-]+$~i', $path) => Category::STORY,
+            (bool) preg_match('~^/' . self::USER . '$~i', $path) => Category::PROFILE,
+            default => null,
+        };
+
+        return $category === null ? null : new Classification(Platform::INSTAGRAM, $category);
     }
 }
