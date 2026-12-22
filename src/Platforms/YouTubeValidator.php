@@ -10,6 +10,7 @@ use AndreInocenti\SocialMediaUrlValidator\Internal\SocialUrl;
 
 class YouTubeValidator extends PlatformClassifier
 {
+    private const QUERY_ID = '~^[A-Za-z0-9_-]+/?$~';
     private const RESERVED = 'watch|playlist|shorts|live|channel|user|c|feed|results|account|about|premium|upload|signin|redirect|embed|t|@';
     private const CHANNEL_TAB = '(?:/(?:featured|videos|shorts|streams|about|community|playlists))?';
 
@@ -33,7 +34,7 @@ class YouTubeValidator extends PlatformClassifier
             return null;
         }
 
-        if (strcasecmp($path, '/watch') === 0 && preg_match('~^[A-Za-z0-9_-]+$~', $url->parameter('v') ?? '')) {
+        if (strcasecmp($path, '/watch') === 0 && preg_match(self::QUERY_ID, $url->parameter('v') ?? '')) {
             return new Classification(Platform::YOUTUBE, Category::VIDEO);
         }
 
@@ -50,7 +51,7 @@ class YouTubeValidator extends PlatformClassifier
         if (!$web) {
             return null;
         }
-        if (strcasecmp($path, '/playlist') === 0 && preg_match('~^[A-Za-z0-9_-]+$~', $url->parameter('list') ?? '')) {
+        if (strcasecmp($path, '/playlist') === 0 && preg_match(self::QUERY_ID, $url->parameter('list') ?? '')) {
             return new Classification(Platform::YOUTUBE, Category::PLAYLIST);
         }
         if (preg_match('~^/user/[A-Za-z0-9_-]+$~i', $path)) {

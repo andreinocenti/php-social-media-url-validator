@@ -96,6 +96,22 @@ return [
     ['https://twitter.com/i/web/status/123', 'X', 'post', 'direct'],
     ['https://x.com/example', 'X', 'profile', 'direct'],
 
+    // YouTube tolerates a single trailing slash in a video or playlist ID.
+    ['https://youtube.com/watch?v=Abc123Xyz12/', 'Youtube', 'video', 'direct'],
+    ['https://youtube.com/playlist?list=PL123/', 'Youtube', 'playlist', 'direct'],
+    ['https://youtube.com/watch?v=Abc123Xyz12/&t=12', 'Youtube', 'video', 'direct'],
+    ['https://m.youtube.com/watch?v=AbC123/', 'Youtube', 'video', 'direct'],
+    ['https://music.youtube.com/watch?v=AbC123/', 'Youtube', 'video', 'direct'],
+    ['https://youtube.com/watch?V=AbC123/', 'Youtube', 'video', 'direct'],
+    ['https://www.youtube.com/playlist?ref=test&LIST=PL_1-2/#top', 'Youtube', 'playlist', 'direct'],
+    ['https://youtube.com/watch?v=abc//', null, null, null],
+    ['https://youtube.com/watch?v=abc/extra', null, null, null],
+    ['https://youtube.com/watch?v=/', null, null, null],
+    ['https://youtube.com/playlist?list=PL123//', null, null, null],
+    ['https://youtube.com/playlist?list=PL123/extra', null, null, null],
+    ['https://youtube.com/playlist?list=/', null, null, null],
+    ['https://youtube.com/watch?v=&v=AbC123', null, null, null],
+
     // Query keys ignore case. The first matching key wins, even for an empty value.
     ['https://youtube.com/watch?V=AbC123', 'Youtube', 'video', 'direct'],
     ['https://youtube.com/playlist?LIST=PL123', 'Youtube', 'playlist', 'direct'],
