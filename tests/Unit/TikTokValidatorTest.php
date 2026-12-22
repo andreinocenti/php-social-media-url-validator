@@ -2,6 +2,7 @@
 
 use AndreInocenti\SocialMediaUrlValidator\Platforms\TikTokValidator;
 use AndreInocenti\SocialMediaUrlValidator\Enums\PlatformsCategoriesEnum as Cat;
+use AndreInocenti\SocialMediaUrlValidator\UrlValidator;
 
 beforeEach(function () {
     $this->v = new TikTokValidator();
@@ -49,6 +50,33 @@ dataset('tt-negatives', [
     'tag'                         => 'https://www.tiktok.com/tag/cats',
     'music'                       => 'https://www.tiktok.com/music/some-track-123',
     'explore'                     => 'https://www.tiktok.com/explore',
+    'live with extra path'        => 'tiktok.com/@user/live/123',
+    'empty livestream name'       => 'tiktok.com/@/live',
+    'live event missing id'       => 'tiktok.com/live/event/',
+    'story missing id'            => 'tiktok.com/@user/story/',
+    'story nonnumeric id'         => 'tiktok.com/@user/story/bad',
+    'playlist missing title'      => 'tiktok.com/@user/playlist/-123',
+    'malformed playlist'          => 'tiktok.com/@user/playlist/name-noid',
+    'collection missing id'       => 'tiktok.com/@user/collection/name',
+    'collection separator'        => 'tiktok.com/@user/collection/a%2Fb-123',
+    'playlist missing type'       => 'tiktok.com/player/v1?list=123',
+    'playlist missing list'       => 'tiktok.com/player/v1?listType=playlist',
+    'playlist duplicated list'    => 'tiktok.com/player/v1?listType=playlist&list=&list=123',
+    'playlist wrong type'         => 'tiktok.com/player/v1?listType=video&list=123',
+    'playlist in fragment'        => 'tiktok.com/player/v1?listType=playlist#list=123',
+    'embed missing profile'       => 'tiktok.com/embed/@',
+    'embed v3 with invalid id'    => 'tiktok.com/embed/v3/abc',
+    'legacy invalid id'           => 'tiktok.com/v/abc',
+    'anonymous invalid id'        => 'tiktok.com/@/video/abc',
+    'share missing video'         => 'tiktok.com/share/video/',
+    'share missing user'          => 'tiktok.com/share/user/',
+    'share invalid photo'         => 'tiktok.com/share/photo/abc',
+    'share invalid live'          => 'm.tiktok.com/share/live/abc',
+    'legacy mobile user'          => 'm.tiktok.com/h5/share/usr/123Xhtml',
+    'tiktokv profile'             => 'www.tiktokv.com/@user',
+    'tiktokv invalid share'       => 'www.tiktokv.com/share/video/abc',
+    'mobile short wrong path'     => 'vm.tiktok.com/share/video/123',
+    'wrong suffix'                => 'tiktok.com.example.org/@user/live',
 ]);
 
 dataset('tt-categories', [
@@ -82,6 +110,24 @@ dataset('tt-categories', [
 //
 
 describe('TikTok', function () {
+
+    it('keeps legacy matches and recognizes new variants', function (string $url, string $category, string $type) {
+        $v = new UrlValidator();
+        expect($v->detectSocialMedia($url))->toBe('Tiktok')
+            ->and($v->tiktokCategory($url))->toBe($category)
+            ->and($v->detectLinkType($url))->toBe($type);
+    })->with([
+        ['tiktok.com/@user/video/Ab_C-123', 'video', 'direct'],
+        ['tiktok.com/@user-name/video/abc', 'video', 'direct'],
+        ['tiktok.com/embed/v2/', 'video', 'direct'],
+        ['tiktok.com/embed/v3', 'video', 'direct'],
+        ['tiktok.com/player/v1/123?listType=playlist&list=123', 'post', 'direct'],
+        ['tiktok.com/player/v1/123?playlist=456,789', 'post', 'direct'],
+        ['tiktok.com/player/v1/?LIST=123&listType=playlist&list=bad', 'playlist', 'direct'],
+        ['tiktok.com/@user/playlist/Songs%20of%20the%20summer-123', 'playlist', 'direct'],
+        ['tiktok.com/@user/collection/Música-123', 'collection', 'direct'],
+        ['m.tiktokv.com/share/video/123', 'video', 'share'],
+    ]);
 
     it('matches tiktok profile and video urls (expanded)', function (string $url) {
         expect($this->v->matches($url))->toBeTrue();
