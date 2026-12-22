@@ -12,7 +12,7 @@ use AndreInocenti\SocialMediaUrlValidator\Internal\SocialUrl;
 class FacebookValidator extends PlatformClassifier
 {
     private const RESERVED = 'posts|videos|watch|reel|groups|share|l\.php|(?:sharer/)?sharer\.php|'
-        . 'photo\.php|story\.php|events|help|gaming|'
+        . 'dialog|photo\.php|video\.php|story\.php|events|help|gaming|'
         . 'marketplace|messages|notifications|settings|home|plugins|privacy|policies|legal|people|pages|places|permalink|profile\.php';
     private const PAGE = '(?!(?:' . self::RESERVED . ')(?:/|$))[^/]+';
     private const PAGE_POST = '~^/' . self::PAGE . '/posts/[A-Za-z0-9_-]+$~i';
@@ -51,6 +51,13 @@ class FacebookValidator extends PlatformClassifier
                 : new Classification(Platform::FACEBOOK, null, null);
         }
 
+        if (strcasecmp($path, '/video.php') === 0) {
+            $id = $url->parameter('v') ?? '';
+            return $id === '' || preg_match('~^\d+/?$~', $id)
+                ? new Classification(Platform::FACEBOOK, Category::VIDEO)
+                : new Classification(Platform::FACEBOOK, null, null);
+        }
+
         if (preg_match(self::PAGE_POST, $path)
             || preg_match('~^/groups/\d+/(?:posts|permalink)/[A-Za-z0-9_-]+$~i', $path)
             || (strcasecmp($path, '/story.php') === 0
@@ -60,7 +67,6 @@ class FacebookValidator extends PlatformClassifier
         }
 
         if (preg_match('~^/(?:' . self::PAGE . '/videos/\d+|reel/[A-Za-z0-9]+)$~i', $path)
-            || (strcasecmp($path, '/video.php') === 0 && preg_match('~^\d+/?$~', $url->parameter('v') ?? ''))
             || (strcasecmp($path, '/watch') === 0 && preg_match('~^[A-Za-z0-9]+$~', $url->parameter('v') ?? ''))) {
             return new Classification(Platform::FACEBOOK, Category::VIDEO);
         }

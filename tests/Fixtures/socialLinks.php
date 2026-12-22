@@ -102,7 +102,25 @@ return [
     ['https://facebook.com/photo.php?FBID=123', 'Facebook', 'post', 'direct'],
     ['https://facebook.com/photo.php?FBID=abc', 'Facebook', null, null],
 
+    // The video route identifies the resource unless an explicitly invalid ID is supplied.
+    ['https://facebook.com/video.php', 'Facebook', 'video', 'direct'],
+    ['https://facebook.com/video.php?v=', 'Facebook', 'video', 'direct'],
+    ['https://facebook.com/video.php?ref=share', 'Facebook', 'video', 'direct'],
+    ['https://facebook.com/video.php?v=123', 'Facebook', 'video', 'direct'],
+    ['https://m.facebook.com/video.php?ref=feed&V=123/', 'Facebook', 'video', 'direct'],
+    ['https://facebook.com/video.php?v=abc', 'Facebook', null, null],
+    ['https://facebook.com/video.php?v=123abc', 'Facebook', null, null],
+    ['https://facebook.com/video.php?v=/', 'Facebook', null, null],
+    ['https://facebook.com/video.php/posts/123', 'Facebook', null, null],
+    ['https://facebook.com/video.phpnews', 'Facebook', 'profile', 'direct'],
+
     // Redirects and share dialogs identify Facebook but do not describe a resource.
+    ['https://facebook.com/dialog/share?href=https://example.org', 'Facebook', null, null],
+    ['https://facebook.com/dialog/feed?link=https://example.org', 'Facebook', null, null],
+    ['https://facebook.com/dialog/', 'Facebook', null, null],
+    ['https://www.facebook.com/Dialog/share/', 'Facebook', null, null],
+    ['https://facebook.com/dialog/posts/123', 'Facebook', null, null],
+    ['https://facebook.com/dialogo', 'Facebook', 'profile', 'direct'],
     ['https://l.facebook.com/l.php?u=https%3A%2F%2Fexample.org', 'Facebook', null, null],
     ['https://lm.facebook.com/l.php?u=https%3A%2F%2Fexample.org', 'Facebook', null, null],
     ['https://www.facebook.com/l.php?u=https://example.org', 'Facebook', null, null],

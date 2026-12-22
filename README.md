@@ -77,7 +77,10 @@ A category describes what the route represents. It does not guarantee a complete
 | `facebook.com/share/p/` | `post` | `share` |
 | `facebook.com/share/r/` | `reel` | `share` |
 | `facebook.com/photo.php?fbid=` | `post` | `direct` |
+| `facebook.com/video.php?v=` | `video` | `direct` |
 | `youtube.com/live/` | `video` | `direct` |
+
+Facebook's `video.php` route identifies a video even when `v` is missing or empty. A malformed ID such as `v=abc` leaves the platform as `Facebook` and returns `null` for both category and link type.
 
 Other routes still require an ID. For example, `instagram.com/p/`, `youtube.com/shorts/` and `tiktok.com/@example/video/` return `null` for all three methods.
 
