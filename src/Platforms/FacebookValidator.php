@@ -14,7 +14,9 @@ class FacebookValidator extends PlatformClassifier
     private const RESERVED = 'posts|videos|watch|reel|groups|share|l\.php|(?:sharer/)?sharer\.php|'
         . 'dialog|photo\.php|video\.php|story\.php|events|help|gaming|'
         . 'marketplace|messages|notifications|settings|home|plugins|privacy|policies|legal|people|pages|places|permalink|profile\.php';
-    private const PAGE = '(?!(?:' . self::RESERVED . ')(?:/|$))[^/]+';
+    // Browsers resolve single and double dot segments and treat backslashes as separators.
+    private const PAGE = '(?!(?:' . self::RESERVED . ')(?:/|$))'
+        . '(?!(?:\.|%2e){1,2}/)[^/\\\\]+';
     private const PAGE_POST = '~^/' . self::PAGE . '/posts/[A-Za-z0-9_-]+$~i';
 
     public function classify(SocialUrl $url): ?Classification

@@ -132,6 +132,26 @@ return [
     ['https://facebook.com/sharer/about', 'Facebook', 'profile', 'direct'],
     ['https://facebook.com/l.phpnews', 'Facebook', 'profile', 'direct'],
 
+    // A page segment must survive path normalization. Only facebook.com has a host fallback.
+    ['https://fb.com/./posts/123', null, null, null],
+    ['https://fb.com/../posts/123', null, null, null],
+    ['https://fb.com/%2e/posts/123', null, null, null],
+    ['https://fb.com/%2e%2e/posts/123', null, null, null],
+    ['https://fb.com/%2E%2E/posts/123', null, null, null],
+    ['https://fb.com/.%2E/posts/123', null, null, null],
+    ['https://fb.com/%2e./posts/123', null, null, null],
+    ['https://fb.com/example\\about/posts/123', null, null, null],
+    ['https://facebook.com/../posts/123', 'Facebook', null, null],
+    ['https://facebook.com/example\\about/videos/123', 'Facebook', null, null],
+    ['https://m.facebook.com/%2e./videos/123', 'Facebook', null, null],
+    ['https://fb.com/example.name/posts/123', 'Facebook', 'post', 'direct'],
+    ['https://fb.com/example-name/posts/123', 'Facebook', 'post', 'direct'],
+    ['https://fb.com/example_name/posts/123', 'Facebook', 'post', 'direct'],
+    ['https://fb.com/100123/posts/123', 'Facebook', 'post', 'direct'],
+    ['https://fb.com/Rádio-Online/posts/123', 'Facebook', 'post', 'direct'],
+    ['https://fb.com/R%C3%A1dio/posts/pfbid123', 'Facebook', 'post', 'direct'],
+    ['https://facebook.com/example%2Ename/videos/123', 'Facebook', 'video', 'direct'],
+
     // Provider only: avoid the legacy profile fallback on malformed paths.
     ['https://lnkd.in/p/AbC/extra', 'LinkedIn', null, null],
     ['https://linkedin.com/feed/update/urn:li:share:abc', 'LinkedIn', null, null],
