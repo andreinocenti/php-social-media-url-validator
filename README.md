@@ -2,7 +2,7 @@
 
 A PHP library for recognizing social media URLs and classifying their content and link types. All checks run locally. The library never follows redirects or fetches content.
 
-Version 1.2 recognizes 11 platforms. See [platform-specific methods](#platform-specific-methods) and the [URL format reference](docs/URL_FORMATS.md) for supported hosts, routes and examples.
+Version 1.2 adds `ExtendedUrlValidator` for 11 platforms. Existing applications can keep `UrlValidator` for the six platforms and URL formats supported in 1.1. See the [URL format reference](docs/URL_FORMATS.md) for the new hosts, routes and examples.
 
 ## Installation
 
@@ -36,13 +36,46 @@ Social media methods accept HTTP and HTTPS URLs, as well as links without a sche
 
 Use `isUrl(string $url): bool` for a separate syntax check using PHP's `FILTER_VALIDATE_URL`. For example, `instagram.com/example` is a recognized Instagram profile, but `isUrl()` requires a scheme.
 
+### Enabling all 11 platforms
+
+Use `ExtendedUrlValidator` for Kwai, Twitch, Bluesky, Threads, Reddit and the additional TikTok routes. If you iterate over platforms, switch the enum at the same time. Both pairs support the same method naming convention.
+
+| Validator | Platform catalog | Coverage |
+| --- | --- | --- |
+| `UrlValidator` | `Enums\PlatformsEnum` | Instagram, TikTok, X, LinkedIn, YouTube and Facebook as in 1.1 |
+| `ExtendedUrlValidator` | `Enums\ExtendedPlatformsEnum` | All six, expanded TikTok support and five new platforms |
+
+```php
+<?php
+
+require 'vendor/autoload.php';
+
+use AndreInocenti\SocialMediaUrlValidator\Enums\ExtendedPlatformsEnum;
+use AndreInocenti\SocialMediaUrlValidator\ExtendedUrlValidator;
+
+$validator = new ExtendedUrlValidator();
+$url = 'https://reddit.com/r/php/comments/abc/comment/def';
+
+var_dump($validator->detectSocialMedia($url));         // "Reddit"
+var_dump($validator->detectSocialMediaCategory($url)); // "comment"
+var_dump($validator->detectLinkType($url));            // "direct"
+
+foreach (ExtendedPlatformsEnum::cases() as $platform) {
+    $check = 'is' . $platform->value;
+    if ($validator->$check($url)) {
+        $category = lcfirst($platform->value) . 'Category';
+        var_dump($validator->$category($url)); // "comment"
+    }
+}
+```
+
 ## Interpreting results
 
 - `detectSocialMedia(string $url): ?string` returns the recognized platform name.
 - `detectSocialMediaCategory(string $url): ?string` returns the resource category inferred from the URL.
 - `detectLinkType(string $url): ?string` returns `direct`, `share` or `short`, corresponding to the values of `LinkTypeEnum`.
 
-Each method returns `null` when its answer is unknown. A platform can be recognized even when the content category is unknown.
+Each method returns `null` when its answer is unknown. A platform can be recognized even when the content category is unknown. The table shows results from `ExtendedUrlValidator`. For links added in 1.2, the default `UrlValidator` still returns `null` from all three methods.
 
 | URL | Platform | Category | Link type |
 | --- | --- | --- | --- |
@@ -129,7 +162,7 @@ Other routes still require an ID. For example, `instagram.com/p/`, `youtube.com/
 
 Each platform check takes a URL string and returns a boolean. Each category method takes the same input and returns a category string or `null`.
 
-Both `UrlValidator` and `ExtendedUrlValidator` recognize all 11 platforms with the three generic detectors. Use `ExtendedUrlValidator` for the five new pairs of shortcuts. It inherits every method of `UrlValidator`.
+`ExtendedUrlValidator` inherits the six original pairs of methods and adds five more. Its TikTok methods use `Platforms\ExtendedTikTokValidator`. The original `Platforms\TikTokValidator` and `UrlValidator` keep their 1.1 behavior.
 
 ```php
 <?php
@@ -153,9 +186,15 @@ var_dump($validator->tiktokCategory('tiktok.com/@example/story/123'));        //
 | Instagram | `isInstagram()` | `instagramCategory()` | `profile`, `post`, `reel`, `igtv`, `story` |
 | LinkedIn | `isLinkedIn()` | `linkedInCategory()` | `profile`, `company`, `group`, `post` |
 | Facebook | `isFacebook()` | `facebookCategory()` | `profile`, `post`, `reel`, `video` |
-| TikTok | `isTikTok()` | `tiktokCategory()` | `profile`, `video`, `post`, `live`, `story`, `playlist`, `collection` |
+| TikTok | `isTikTok()` | `tiktokCategory()` | `profile`, `video`, `post` |
 | YouTube | `isYouTube()` | `youtubeCategory()` | `channel`, `user`, `custom`, `video`, `shorts`, `playlist` |
 | X / Twitter | `isX()`, `isTwitter()` | `xCategory()`, `twitterCategory()` | `profile`, `post` |
+
+Additional routes available through `ExtendedUrlValidator` only
+
+| Platform | Check | Category method | Categories |
+| --- | --- | --- | --- |
+| TikTok | `isTikTok()` | `tiktokCategory()` | `profile`, `video`, `post`, `live`, `story`, `playlist`, `collection` |
 | Kwai | `isKwai()` | `kwaiCategory()` | `profile`, `video`, `post`, `playlist`, `live` |
 | Twitch | `isTwitch()` | `twitchCategory()` | `channel`, `video`, `clip`, `live`, `collection`, `group`, `chat` |
 | Bluesky | `isBluesky()` | `blueskyCategory()` | `profile`, `post`, `feed`, `list`, `starter_pack` |
@@ -164,10 +203,10 @@ var_dump($validator->tiktokCategory('tiktok.com/@example/story/123'));        //
 
 ## Release notes for 1.2.0 (unreleased)
 
-- Added Kwai, Twitch, Bluesky, Threads and Reddit. Expanded support for TikTok LIVE, stories, playlists, collections, embeds and mobile sharing links.
-- **Upgrading from 1.1.0** — Existing calls keep their signatures. The platform strings `Tiktok` and `Youtube`, the three link types and the original TikTok short-link categories are unchanged. Some previously unknown URLs now return a platform and a category or link type.
-- **Enums** — `PlatformsEnum` has five additional cases. `PlatformsCategoriesEnum` adds `clip`, `comment`, `collection`, `list`, `starter_pack`, `chat` and `image`. Update exhaustive `match` expressions and allowlists that process new results or iterate over `cases()`.
-- **Extensions** — `PlatformValidator` is unchanged. The new shortcuts live on `ExtendedUrlValidator` so subclasses of `UrlValidator` can keep their own names and signatures. In the generic detectors, custom validators keep priority over newly supported routes. Existing native matches retain their original order.
+- **Upgrading from 1.1.0** — Keep `UrlValidator` and `PlatformsEnum` to retain the six platforms, the same detection results and all existing method signatures. The platform strings `Tiktok` and `Youtube`, the three link types and the original TikTok short-link categories are unchanged.
+- **New coverage** — [Enable the extended API](#enabling-all-11-platforms) to recognize Kwai, Twitch, Bluesky, Threads, Reddit and additional TikTok LIVE, story, playlist, collection, embed and mobile sharing links. Use `ExtendedPlatformsEnum::from()` for platform names returned by `ExtendedUrlValidator`.
+- **Categories** — The shared `PlatformsCategoriesEnum` adds `clip`, `comment`, `collection`, `list`, `starter_pack`, `chat` and `image`. Review exhaustive `match` expressions and allowlists that iterate over `PlatformsCategoriesEnum::cases()` even if you keep `UrlValidator`. Only the extended API returns these new categories by default.
+- **Extensions** — `PlatformValidator` is unchanged. Subclasses of `UrlValidator` can keep their own method names and signatures. In the extended generic detectors, custom validators take precedence over new built-in routes. Existing matches keep their original order. A subclass of `TikTokValidator` continues to recognize only the 1.1 routes unless it adds its own.
 
 ## Release notes for 1.1.0
 

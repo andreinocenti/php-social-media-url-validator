@@ -1,5 +1,7 @@
 # URL formats added in 1.2
 
+Use [`ExtendedUrlValidator` and `ExtendedPlatformsEnum`](../README.md#enabling-all-11-platforms) for these formats. `UrlValidator` and `PlatformsEnum` keep the 1.1 coverage.
+
 The table entries are URL patterns. Replace braces with values such as `{id}` → `123`. A link is `direct` unless the table specifies another type. A valid format identifies a route. It cannot establish whether the resource exists, is public, is currently live or has been deleted.
 
 All examples accept HTTP, HTTPS or no scheme, one optional trailing slash, query parameters and a fragment. Host names and query parameter names are case-insensitive. The first occurrence of each parameter wins. Tracking parameters do not change the category. A link inside an arbitrary query parameter or fragment never determines the platform.
@@ -83,6 +85,8 @@ The [shorthand permalink](https://github.com/meta/meta-embeds-for-wordpress) con
 
 Web hosts include `reddit.com` and the subdomains `www`, `old`, `new`, `np`, `m`, `i`, `sh` and `amp`. Post and comment IDs are alphanumeric. A title can be a UTF-8 segment or its percent-encoded equivalent.
 
+The validator decodes the title once. A final title equal to `comment` or `-`, or ending in `.json`, `.xml` or `.rss`, is invalid even when encoded. A following comment ID makes `comment` and `-` valid markers. For example, `/comments/abc/%63omment/def` identifies a comment, while `/comments/abc/%63omment` is incomplete.
+
 | Host | Path | Category | Link type |
 | --- | --- | --- | --- |
 | Web | `/u/{user}`, `/user/{user}`, optionally followed by `/overview`, `/submitted`, `/posts` or `/comments` | `profile` | `direct` |
@@ -107,7 +111,7 @@ The web viewer `/media?url={target}` accepts one absolute HTTP(S) target on the 
 
 ## TikTok
 
-The existing profile, video, photo, player and short-link results remain unchanged. The additional routes below accept `tiktok.com`, `www.tiktok.com` and `m.tiktok.com` unless a host is specified.
+`Platforms\ExtendedTikTokValidator` checks the original profile, video, photo, player and short-link formats first. The additional routes below accept `tiktok.com`, `www.tiktok.com` and `m.tiktok.com` unless a host is specified.
 
 | Path | Category | Link type |
 | --- | --- | --- |
