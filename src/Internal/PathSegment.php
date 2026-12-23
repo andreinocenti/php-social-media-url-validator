@@ -7,12 +7,21 @@ final class PathSegment
 {
     public static function isTitle(string $segment): bool
     {
+        return self::decodeTitle($segment) !== null;
+    }
+
+    public static function decodeTitle(string $segment): ?string
+    {
         if (preg_match('/%(?![0-9a-f]{2})/i', $segment)) {
-            return false;
+            return null;
         }
 
         $title = rawurldecode($segment);
-        return trim($title) !== '' && $title !== '.' && $title !== '..'
-            && preg_match('~[/\\\\?#\p{Cc}]|%(?:2f|5c)~iu', $title) === 0;
+        if (trim($title) === '' || $title === '.' || $title === '..'
+            || preg_match('~[/\\\\?#\p{Cc}]|%(?:2f|5c)~iu', $title) !== 0) {
+            return null;
+        }
+
+        return $title;
     }
 }

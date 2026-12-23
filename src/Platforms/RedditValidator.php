@@ -75,9 +75,6 @@ class RedditValidator extends PlatformClassifier
 
     private function permalink(string $path): ?Category
     {
-        if (preg_match('~\.(?:json|xml|rss)$~i', $path)) {
-            return null;
-        }
         // New and old comments use /comment/{id}, /-/{id} or /{title}/{id}.
         $pattern = '~^/(?:' . self::OWNER . '/)?comments/[a-z0-9]+(?:/([^/]+)(?:/([a-z0-9]+))?)?$~i';
         if (!preg_match($pattern, $path, $parts)) {
@@ -86,13 +83,18 @@ class RedditValidator extends PlatformClassifier
         if (!isset($parts[1])) {
             return Category::POST;
         }
-        if (!PathSegment::isTitle($parts[1])) {
+        $title = PathSegment::decodeTitle($parts[1]);
+        if ($title === null) {
             return null;
         }
         if (isset($parts[2])) {
             return Category::COMMENT;
         }
-        return in_array(strtolower($parts[1]), ['comment', '-'], true) ? null : Category::POST;
+        if (in_array(strtolower($title), ['comment', '-'], true) || preg_match('~\.(?:json|xml|rss)$~i', $title)) {
+            return null;
+        }
+
+        return Category::POST;
     }
 
     private function listing(string $path): ?Category
