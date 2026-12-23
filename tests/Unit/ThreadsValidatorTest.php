@@ -1,13 +1,13 @@
 <?php
 
 use AndreInocenti\SocialMediaUrlValidator\Platforms\ThreadsValidator;
-use AndreInocenti\SocialMediaUrlValidator\UrlValidator;
+use AndreInocenti\SocialMediaUrlValidator\ExtendedUrlValidator;
 
 it('recognizes additional Threads variants', function (string $url, string $category, string $type) {
     $validator = new ThreadsValidator();
     expect($validator->matches($url))->toBeTrue()
         ->and($validator->detectUrlCategory($url))->toBe($category)
-        ->and((new UrlValidator())->detectLinkType($url))->toBe($type);
+        ->and((new ExtendedUrlValidator())->detectLinkType($url))->toBe($type);
 })->with([
     ['www.threads.net/@user.name/post/Ab-_c?xmt=ABC&slof=1', 'post', 'direct'],
     ['www.threads.com/%40user.name/post/Ab-_c', 'post', 'direct'],
@@ -18,7 +18,7 @@ it('recognizes additional Threads variants', function (string $url, string $cate
 
 it('rejects unsupported or malformed Threads links', function (string $url) {
     $validator = new ThreadsValidator();
-    $v = new UrlValidator();
+    $v = new ExtendedUrlValidator();
     expect($validator->matches($url))->toBeFalse()
         ->and($validator->detectUrlCategory($url))->toBeNull()
         ->and($v->detectSocialMedia($url))->toBeNull()

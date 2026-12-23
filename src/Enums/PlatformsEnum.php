@@ -9,11 +9,6 @@ enum PlatformsEnum: string
     case LINKEDIN = 'LinkedIn';
     case YOUTUBE = 'Youtube';
     case FACEBOOK = 'Facebook';
-    case KWAI = 'Kwai';
-    case TWITCH = 'Twitch';
-    case BLUESKY = 'Bluesky';
-    case THREADS = 'Threads';
-    case REDDIT = 'Reddit';
 
     /**
      * Get the fully qualified class name of the validator for this platform.
@@ -29,11 +24,6 @@ enum PlatformsEnum: string
             self::LINKEDIN => 'AndreInocenti\SocialMediaUrlValidator\Platforms\LinkedInValidator',
             self::YOUTUBE => 'AndreInocenti\SocialMediaUrlValidator\Platforms\YouTubeValidator',
             self::FACEBOOK => 'AndreInocenti\SocialMediaUrlValidator\Platforms\FacebookValidator',
-            self::KWAI => 'AndreInocenti\SocialMediaUrlValidator\Platforms\KwaiValidator',
-            self::TWITCH => 'AndreInocenti\SocialMediaUrlValidator\Platforms\TwitchValidator',
-            self::BLUESKY => 'AndreInocenti\SocialMediaUrlValidator\Platforms\BlueskyValidator',
-            self::THREADS => 'AndreInocenti\SocialMediaUrlValidator\Platforms\ThreadsValidator',
-            self::REDDIT => 'AndreInocenti\SocialMediaUrlValidator\Platforms\RedditValidator',
         };
     }
 
@@ -52,11 +42,6 @@ enum PlatformsEnum: string
             'LinkedInValidator' => self::LINKEDIN,
             'YouTubeValidator' => self::YOUTUBE,
             'FacebookValidator' => self::FACEBOOK,
-            'KwaiValidator' => self::KWAI,
-            'TwitchValidator' => self::TWITCH,
-            'BlueskyValidator' => self::BLUESKY,
-            'ThreadsValidator' => self::THREADS,
-            'RedditValidator' => self::REDDIT,
         };
     }
 }

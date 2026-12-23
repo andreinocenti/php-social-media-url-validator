@@ -1,13 +1,13 @@
 <?php
 
 use AndreInocenti\SocialMediaUrlValidator\Platforms\TwitchValidator;
-use AndreInocenti\SocialMediaUrlValidator\UrlValidator;
+use AndreInocenti\SocialMediaUrlValidator\ExtendedUrlValidator;
 
 it('recognizes additional Twitch variants', function (string $url, string $category, string $type) {
     $validator = new TwitchValidator();
     expect($validator->matches($url))->toBeTrue()
         ->and($validator->detectUrlCategory($url))->toBe($category)
-        ->and((new UrlValidator())->detectLinkType($url))->toBe($type);
+        ->and((new ExtendedUrlValidator())->detectLinkType($url))->toBe($type);
 })->with([
     ['player.twitch.tv/?video=v123&collection=abc&CHANNEL=alice', 'live', 'direct'],
     ['player.twitch.tv/?collection=abc&Video=123&video=bad', 'video', 'direct'],
@@ -22,7 +22,7 @@ it('recognizes additional Twitch variants', function (string $url, string $categ
 
 it('rejects unsupported or malformed Twitch links', function (string $url) {
     $validator = new TwitchValidator();
-    $v = new UrlValidator();
+    $v = new ExtendedUrlValidator();
     expect($validator->matches($url))->toBeFalse()
         ->and($validator->detectUrlCategory($url))->toBeNull()
         ->and($v->detectSocialMedia($url))->toBeNull()

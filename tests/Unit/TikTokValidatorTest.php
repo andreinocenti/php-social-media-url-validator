@@ -2,7 +2,7 @@
 
 use AndreInocenti\SocialMediaUrlValidator\Platforms\TikTokValidator;
 use AndreInocenti\SocialMediaUrlValidator\Enums\PlatformsCategoriesEnum as Cat;
-use AndreInocenti\SocialMediaUrlValidator\UrlValidator;
+use AndreInocenti\SocialMediaUrlValidator\ExtendedUrlValidator;
 
 beforeEach(function () {
     $this->v = new TikTokValidator();
@@ -112,7 +112,7 @@ dataset('tt-categories', [
 describe('TikTok', function () {
 
     it('keeps legacy matches and recognizes new variants', function (string $url, string $category, string $type) {
-        $v = new UrlValidator();
+        $v = new ExtendedUrlValidator();
         expect($v->detectSocialMedia($url))->toBe('Tiktok')
             ->and($v->tiktokCategory($url))->toBe($category)
             ->and($v->detectLinkType($url))->toBe($type);
@@ -134,7 +134,13 @@ describe('TikTok', function () {
     })->with('tt-valid-matches');
 
     it('does not match non-tiktok or unsupported tiktok paths', function (string $url) {
-        expect($this->v->matches($url))->toBeFalse();
+        $v = new ExtendedUrlValidator();
+        expect($this->v->matches($url))->toBeFalse()
+            ->and($v->isTikTok($url))->toBeFalse()
+            ->and($v->tiktokCategory($url))->toBeNull()
+            ->and($v->detectSocialMedia($url))->toBeNull()
+            ->and($v->detectSocialMediaCategory($url))->toBeNull()
+            ->and($v->detectLinkType($url))->toBeNull();
     })->with('tt-negatives');
 
     it('detects tiktok categories correctly (expanded)', function (string $url, $expected) {

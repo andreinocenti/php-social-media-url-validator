@@ -3,11 +3,11 @@
 namespace AndreInocenti\SocialMediaUrlValidator;
 
 use AndreInocenti\SocialMediaUrlValidator\Contracts\PlatformValidator;
+use AndreInocenti\SocialMediaUrlValidator\Enums\ExtendedPlatformsEnum;
 use AndreInocenti\SocialMediaUrlValidator\Enums\PlatformsEnum;
 use AndreInocenti\SocialMediaUrlValidator\Internal\Classification;
 use AndreInocenti\SocialMediaUrlValidator\Internal\PlatformClassifier;
 use AndreInocenti\SocialMediaUrlValidator\Internal\SocialUrl;
-use AndreInocenti\SocialMediaUrlValidator\Internal\TikTokRoutes;
 use AndreInocenti\SocialMediaUrlValidator\Platforms\FacebookValidator;
 use AndreInocenti\SocialMediaUrlValidator\Platforms\InstagramValidator;
 use AndreInocenti\SocialMediaUrlValidator\Platforms\LinkedInValidator;
@@ -17,24 +17,19 @@ use AndreInocenti\SocialMediaUrlValidator\Platforms\YouTubeValidator;
 
 class UrlValidator
 {
-    private const ORIGINAL_VALIDATORS = [
-        InstagramValidator::class,
-        TikTokValidator::class,
-        XValidator::class,
-        LinkedInValidator::class,
-        YouTubeValidator::class,
-        FacebookValidator::class,
-    ];
-
     /** @var PlatformValidator[] */
     protected array $platformValidators;
 
     public function __construct()
     {
-        $this->platformValidators = [];
-        foreach (self::nativePlatforms() as $class => $platform) {
-            $this->platformValidators[] = new $class();
-        }
+        $this->platformValidators = [
+            new InstagramValidator,
+            new TikTokValidator,
+            new XValidator,
+            new LinkedInValidator,
+            new YouTubeValidator,
+            new FacebookValidator,
+        ];
     }
 
     public function isInstagram(string $url): bool
@@ -114,7 +109,7 @@ class UrlValidator
             $name = (new \ReflectionClass($match))->getShortName();
             foreach (self::nativePlatforms() as $class => $platform) {
                 if ($match instanceof $class
-                    || (!$match instanceof PlatformClassifier && in_array($class, self::ORIGINAL_VALIDATORS, true)
+                    || (!$match instanceof PlatformClassifier && $platform instanceof PlatformsEnum
                         && str_ends_with($class, '\\' . $name))) {
                     return $platform->value;
                 }
@@ -145,41 +140,29 @@ class UrlValidator
         $fallback = null;
         foreach ($this->platformValidators as $validator) {
             // Only native classes can bypass potentially overridden contract methods.
-            if (!isset($native[$validator::class])) {
-                if ($validator->matches($url)) {
-                    return $validator;
+            if ($validator instanceof PlatformClassifier && isset($native[$validator::class])) {
+                $result = $parsed === null ? null : $validator->classify($parsed);
+                // Only routes introduced in 1.2 yield to a later custom validator.
+                if ($result?->platform instanceof ExtendedPlatformsEnum) {
+                    $fallback ??= $result;
+                } elseif ($result !== null) {
+                    return $result;
                 }
-                continue;
-            }
-            if ($parsed === null) {
-                continue;
-            }
-
-            // New routes must not shadow a custom validator appended to the 1.1 list.
-            if (!in_array($validator::class, self::ORIGINAL_VALIDATORS, true)) {
-                $fallback ??= $validator->classify($parsed);
-                continue;
-            }
-            $result = $validator::class === TikTokValidator::class
-                ? TikTokRoutes::original($parsed) : $validator->classify($parsed);
-            if ($result !== null) {
-                return $result;
-            }
-            if ($validator::class === TikTokValidator::class) {
-                $fallback ??= TikTokRoutes::additional($parsed);
+            } elseif ($validator->matches($url)) {
+                return $validator;
             }
         }
 
         return $fallback;
     }
 
-    /** @return array<class-string<PlatformClassifier>, PlatformsEnum> */
+    /** @return array<class-string<PlatformClassifier>, PlatformsEnum|ExtendedPlatformsEnum> */
     private static function nativePlatforms(): array
     {
         static $platforms = [];
         if ($platforms === []) {
-            foreach (PlatformsEnum::cases() as $platform) {
-                $platforms[$platform->getValidatorClass()] = $platform;
+            foreach ([...PlatformsEnum::cases(), ...ExtendedPlatformsEnum::cases()] as $platform) {
+                $platforms[$platform->getValidatorClass()] ??= $platform;
             }
         }
 

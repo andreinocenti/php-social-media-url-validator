@@ -1,13 +1,13 @@
 <?php
 
 use AndreInocenti\SocialMediaUrlValidator\Platforms\RedditValidator;
-use AndreInocenti\SocialMediaUrlValidator\UrlValidator;
+use AndreInocenti\SocialMediaUrlValidator\ExtendedUrlValidator;
 
 it('recognizes additional Reddit variants', function (string $url, string $category, string $type) {
     $validator = new RedditValidator();
     expect($validator->matches($url))->toBeTrue()
         ->and($validator->detectUrlCategory($url))->toBe($category)
-        ->and((new UrlValidator())->detectLinkType($url))->toBe($type);
+        ->and((new ExtendedUrlValidator())->detectLinkType($url))->toBe($type);
 })->with([
     ['reddit.com/r/php/hot', 'group', 'direct'],
     ['reddit.com/r/php/top?t=all', 'group', 'direct'],
@@ -30,7 +30,7 @@ it('recognizes additional Reddit variants', function (string $url, string $categ
 
 it('rejects unsupported or malformed Reddit links', function (string $url) {
     $validator = new RedditValidator();
-    $v = new UrlValidator();
+    $v = new ExtendedUrlValidator();
     expect($validator->matches($url))->toBeFalse()
         ->and($validator->detectUrlCategory($url))->toBeNull()
         ->and($v->detectSocialMedia($url))->toBeNull()

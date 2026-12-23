@@ -1,48 +1,25 @@
 <?php
 
-namespace AndreInocenti\SocialMediaUrlValidator\Internal;
+namespace AndreInocenti\SocialMediaUrlValidator\Platforms;
 
+use AndreInocenti\SocialMediaUrlValidator\Enums\ExtendedPlatformsEnum as Platform;
 use AndreInocenti\SocialMediaUrlValidator\Enums\LinkTypeEnum as LinkType;
 use AndreInocenti\SocialMediaUrlValidator\Enums\PlatformsCategoriesEnum as Category;
-use AndreInocenti\SocialMediaUrlValidator\Enums\PlatformsEnum as Platform;
+use AndreInocenti\SocialMediaUrlValidator\Internal\Classification;
+use AndreInocenti\SocialMediaUrlValidator\Internal\PathSegment;
+use AndreInocenti\SocialMediaUrlValidator\Internal\SocialUrl;
 
-/** @internal Keep 1.1 matches ahead of custom validators, and new routes behind them. */
-final class TikTokRoutes
+class ExtendedTikTokValidator extends TikTokValidator
 {
     private const USER = '[A-Za-z0-9._]+';
 
-    public static function original(SocialUrl $url): ?Classification
+    public function classify(SocialUrl $url): ?Classification
     {
-        $host = $url->host;
-        $path = $url->path;
-        $web = in_array($host, ['tiktok.com', 'www.tiktok.com'], true);
-
-        if ((in_array($host, ['vm.tiktok.com', 'vt.tiktok.com'], true) && preg_match('~^/[A-Za-z0-9_-]+$~', $path))
-            || ($web && preg_match('~^/t/[A-Za-z0-9_-]+$~i', $path))) {
-            return new Classification(Platform::TIKTOK, Category::VIDEO, LinkType::SHORT);
+        $original = parent::classify($url);
+        if ($original !== null) {
+            return $original;
         }
 
-        if (!$web && $host !== 'm.tiktok.com') {
-            return null;
-        }
-
-        if (preg_match('~^/@[A-Za-z0-9._]+/photo/\d+$~i', $path)
-            || ($web && preg_match('~^/player/v1/\d+$~i', $path))) {
-            return new Classification(Platform::TIKTOK, Category::POST);
-        }
-
-        if (preg_match('~^/@[^/]+/video/[A-Za-z0-9_-]+$~i', $path)
-            || preg_match('~^/v/\d+\.html$~i', $path)
-            || ($web && preg_match('~^/embed/(?:v2/)?[A-Za-z0-9_-]+$~i', $path))
-            || ($host === 'm.tiktok.com' && preg_match('~^/v/[A-Za-z0-9_-]+$~i', $path))) {
-            return new Classification(Platform::TIKTOK, Category::VIDEO);
-        }
-
-        return preg_match('~^/@[A-Za-z0-9._]+$~', $path) ? new Classification(Platform::TIKTOK, Category::PROFILE) : null;
-    }
-
-    public static function additional(SocialUrl $url): ?Classification
-    {
         $web = in_array($url->host, ['tiktok.com', 'www.tiktok.com'], true);
         $mobile = $url->host === 'm.tiktok.com';
         $path = $url->path;

@@ -1,13 +1,13 @@
 <?php
 
 use AndreInocenti\SocialMediaUrlValidator\Platforms\KwaiValidator;
-use AndreInocenti\SocialMediaUrlValidator\UrlValidator;
+use AndreInocenti\SocialMediaUrlValidator\ExtendedUrlValidator;
 
 it('recognizes additional Kwai variants', function (string $url, string $category, string $type) {
     $validator = new KwaiValidator();
     expect($validator->matches($url))->toBeTrue()
         ->and($validator->detectUrlCategory($url))->toBe($category)
-        ->and((new UrlValidator())->detectLinkType($url))->toBe($type);
+        ->and((new ExtendedUrlValidator())->detectLinkType($url))->toBe($type);
 })->with([
     ['kwai.com/search/ação/video/12345', 'video', 'direct'],
     ['m.kwai.com/user/%40Br_User?sharePage=user', 'profile', 'direct'],
@@ -18,7 +18,7 @@ it('recognizes additional Kwai variants', function (string $url, string $categor
 
 it('rejects unsupported or malformed Kwai links', function (string $url) {
     $validator = new KwaiValidator();
-    $v = new UrlValidator();
+    $v = new ExtendedUrlValidator();
     expect($validator->matches($url))->toBeFalse()
         ->and($validator->detectUrlCategory($url))->toBeNull()
         ->and($v->detectSocialMedia($url))->toBeNull()

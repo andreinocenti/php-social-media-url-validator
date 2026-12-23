@@ -2,6 +2,7 @@
 
 namespace AndreInocenti\SocialMediaUrlValidator\Internal;
 
+use AndreInocenti\SocialMediaUrlValidator\Enums\ExtendedPlatformsEnum;
 use AndreInocenti\SocialMediaUrlValidator\Enums\LinkTypeEnum;
 use AndreInocenti\SocialMediaUrlValidator\Enums\PlatformsCategoriesEnum;
 use AndreInocenti\SocialMediaUrlValidator\Enums\PlatformsEnum;
@@ -10,7 +11,7 @@ use AndreInocenti\SocialMediaUrlValidator\Enums\PlatformsEnum;
 final class Classification
 {
     public function __construct(
-        public readonly PlatformsEnum $platform,
+        public readonly PlatformsEnum|ExtendedPlatformsEnum $platform,
         public readonly ?PlatformsCategoriesEnum $category,
         public readonly ?LinkTypeEnum $type = LinkTypeEnum::DIRECT,
     ) {}

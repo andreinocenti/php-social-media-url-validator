@@ -4,7 +4,7 @@ namespace AndreInocenti\SocialMediaUrlValidator\Platforms;
 
 use AndreInocenti\SocialMediaUrlValidator\Enums\LinkTypeEnum as LinkType;
 use AndreInocenti\SocialMediaUrlValidator\Enums\PlatformsCategoriesEnum as Category;
-use AndreInocenti\SocialMediaUrlValidator\Enums\PlatformsEnum as Platform;
+use AndreInocenti\SocialMediaUrlValidator\Enums\ExtendedPlatformsEnum as Platform;
 use AndreInocenti\SocialMediaUrlValidator\Internal\Classification;
 use AndreInocenti\SocialMediaUrlValidator\Internal\PathSegment;
 use AndreInocenti\SocialMediaUrlValidator\Internal\PlatformClassifier;
